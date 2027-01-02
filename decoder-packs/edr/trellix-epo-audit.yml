@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trellix-epo-audit
+version: "1.0.0"
+vendor: Trellix
+name: Trellix ePO Audit
+description: Decodes what administrators do on a Trellix ePolicy Orchestrator server.
+priority: 30
+format: trellix-epo-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: mcafee
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"OrionAuditLog.CmdName"'
+  condition: all
+  exclude_literals:
+    - '"Failed logon attempt'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: OrionAuditLog.UserName
+  attributes:
+    audit_action: OrionAuditLog.CmdName
+    message_text: OrionAuditLog.Message
+    result: OrionAuditLog.Success

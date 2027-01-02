@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: withsecure-elements-incident
+version: "1.0.0"
+vendor: WithSecure
+name: WithSecure Elements Incident
+description: Decodes incidents of WithSecure Elements read from its interface, weight, state and verdict.
+priority: 30
+format: withsecure-elements-incident
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: withsecure
+  service: incident
+  category: edr
+
+match:
+  literals:
+    - '"incidentPublicId"'
+    - '"riskLevel"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    finding_title: name
+    finding_severity: severity
+    finding_type: categories.0
+    alert_status: status
+    resolution: resolution
+    risk: riskLevel

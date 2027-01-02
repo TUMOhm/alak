@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: open-appsec-prevented
+version: "1.0.0"
+vendor: Check Point
+name: Open-appsec Prevented
+description: Decodes attacks in web requests that open-appsec stopped, kind, page and address.
+priority: 30
+format: open-appsec-prevented
+event_name: WAF.BLOCK
+category: SecurityThreat
+
+logsource:
+  product: openappsec
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '"waapIncidentType"'
+    - '"securityAction"'
+    - '"Prevent"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: eventData.sourceIP
+  hostname: eventData.httpHostName
+  attributes:
+    finding_type: eventData.waapIncidentType
+    device_action: eventData.securityAction
+    matched_text: eventData.matchedSample
+    url: eventData.httpUriPath
+    finding_severity: eventSeverity

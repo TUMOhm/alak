@@ -23,9 +23,17 @@ detection:
         finding_text|re: '(?i)<ThreatActionTaken>(?:none|[^<]*would|[^<]*allow|[^<]*fail)'
     unhandled:
         finding_text|re: '(?i)<ThreatHandled>(?:0|false)<'
+    json_kind:
+        threat_category|re: '^(?:av\.(?:detect|reputation|heuristic)|ioc\.match|mail\.detect)'
+    json_left:
+        threat_action|re: '(?i)^(?:none|.*would|.*allow|.*fail)'
+    json_unhandled:
+        threat_handled|re: '(?i)^(?:0|false)$'
+    json_tool:
+        threat_name|re: '(?i)EICAR|^PUP'
     tool:
         finding_text|re: '(?i)EICAR|<ThreatCategory>av\.(?:detect|reputation)[^<]*</ThreatCategory>.*<ThreatName>PUP'
-    condition: event and kind and (left or unhandled) and not tool
+    condition: event and ((kind and (left or unhandled) and not tool) or (json_kind and (json_left or json_unhandled) and not json_tool))
 
 falsepositives:
     - Rules that only watch while a policy is tried out

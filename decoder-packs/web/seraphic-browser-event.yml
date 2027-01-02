@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: seraphic-browser-event
+version: "1.0.0"
+vendor: Seraphic
+name: Seraphic Browser Event
+description: Decodes what the browser guard Seraphic reports, such as secret text put into a foreign page.
+priority: 30
+format: seraphic-browser-event
+event_name: DLP.INCIDENT
+category: AuditTrail
+
+logsource:
+  product: seraphic
+  service: browser
+  category: audit
+
+match:
+  literals:
+    - '"implant_data"'
+    - '"jsonPayload"'
+    - '"receive_ts"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: payload.implant_data.email
+  attributes:
+    finding_title: payload.jsonPayload.eventName
+    finding_type: log_type
+    audit_action: payload.jsonPayload.action
+    url: payload.url
+    matched: payload.jsonPayload.results.0.name

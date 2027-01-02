@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - 'axfr for '
+    - 'ixfr for '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) (?<host>[\w.-]+) )?(?:\[[\d :.-]+\] )?nsd(?:\[\d+\])?: (?:info: )?(?<what>axfr) for (?:zone )?(?<name>\S+?)\.? from (?:client )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<act>refused)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) (?<host>[\w.-]+) )?(?:\[[\d :.-]+\] )?nsd(?:\[\d+\])?: (?:info: )?(?<what>[ai]xfr) for (?:zone )?(?<name>\S+?)\.? from (?:client )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<act>refused)'
 
 mappings:
   keep_unmapped: false

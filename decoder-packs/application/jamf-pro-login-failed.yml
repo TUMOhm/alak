@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jamf-pro-login-failed
+version: "1.0.0"
+vendor: Jamf
+name: Jamf Pro Sign-in Failed
+description: Decodes refused sign-ins and refused keys on a Jamf Pro server.
+priority: 31
+format: jamf-pro-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: jamf
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '- username='
+    - ', status=Failed '
+    - ', ipAddress='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\{"time":"[^"]*","message":")?(?:\[JSSACCESSLOG\] )?\d{4}-\d\d-\d\d[T ][\d:,]+ - username=(?<user>[^,]*), status=(?<why>Failed [^,]*), ipAddress=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]), entryPoint=(?<svc>[^"\n]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    service_name: svc
+    client_address: src

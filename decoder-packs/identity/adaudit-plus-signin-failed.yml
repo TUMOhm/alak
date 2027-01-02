@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: adaudit-plus-signin-failed
+version: "1.0.0"
+vendor: ManageEngine
+name: ADAudit Plus Sign-in Failed
+description: Decodes refused sign-ins that ADAudit Plus saw in the directory.
+priority: 12
+format: adaudit-plus-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: manageengine
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'CEF:0|ManageEngine|ADAuditPlus|'
+    - ' outcome=Failure '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 \S+ \S+ \S+ \S+ \S+ (?:- )?)?(?:\w{3} +\d+ [\d:]+ \S+ )?CEF:0\|ManageEngine\|ADAuditPlus\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^\n]*?suser=(?<user>[^=\n]*?) cs2=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])?[^\n]*? outcome=Failure [^\n]*?reason=(?<why>[^=\n]*?) msg='
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

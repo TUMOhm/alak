@@ -22,7 +22,10 @@ detection:
     group:
         cef_name|re: '(?i)^(?:Modified|Added) (?:Group|Role)'
         PayloadSanitized|re: '(?i)(?:Domain|Enterprise|Schema|Backup|Account|Server|Print|Global|Exchange|SharePoint)[\w ]{0,20} (?:Admin|Administrator|Operator)s?\b.*Added|(?:filePath=[^=]*Administrators).*Added'
-    condition: event and (policy or group)
+    domain_rules:
+        cef_name|re: '(?i)^Modified GroupPolicy$'
+        PayloadSanitized|re: '(?i)filePath=Default Domain (?:Controllers )?Policy'
+    condition: event and (domain_rules or policy or group)
 
 falsepositives:
     - Planned work

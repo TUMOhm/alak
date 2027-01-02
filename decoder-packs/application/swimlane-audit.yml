@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: swimlane-audit
+version: "1.0.0"
+vendor: Swimlane
+name: Swimlane Audit
+description: Decodes what people do in Swimlane, the program that runs answers to attacks.
+priority: 30
+format: swimlane-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: swimlane
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"EventOutcome"'
+    - '"ActionType"'
+    - '"LogType"'
+  condition: all
+  exclude_literals:
+    - '"Login"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: User
+  client_ip: SourceIp
+  attributes:
+    audit_action: ActionType
+    target_type: Category
+    message_text: Description
+    result: EventOutcome

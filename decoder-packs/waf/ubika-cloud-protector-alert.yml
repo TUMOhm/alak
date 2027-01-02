@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ubika-cloud-protector-alert
+version: "1.0.0"
+vendor: Ubika
+name: Ubika Cloud Protector Alert
+description: Decodes attacks that Ubika Cloud Protector sees, kind and the address they come from.
+priority: 30
+format: ubika-cloud-protector-alert
+event_name: WAF.DETECT
+category: AuditTrail
+
+logsource:
+  product: ubika
+  service: cloudprotector
+  category: waf
+
+match:
+  literals:
+    - '"attack_family"'
+    - '"ip_source"'
+    - '"traffic_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip_source
+  attributes:
+    finding_type: attack_family
+    finding_title: reason
+    url: path
+    method: http_method
+    site: application_id

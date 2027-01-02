@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proftpd-signin-failed
+version: "1.0.0"
+vendor: ProFTPD
+name: ProFTPD Sign-in Failed
+description: Decodes refused sign-ins in the log of ProFTPD.
+priority: 31
+format: proftpd-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: proftpd
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' (Login failed): '
+    - ': no such user found from '
+    - 'SECURITY VIOLATION: '
+    - 'Maximum login attempts ('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:proftpd(?:\[\d+\])?: |(?:[\d-]+ [\d:,]+|\w{3} +\d+ [\d:]+) \S+ proftpd\[\d+\]:? )\S+ \([^\s\[]*\[(?:::ffff:)?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]\)(?::| -) (?:USER (?<user>.*?)(?: \(Login failed\): (?<why>.*)|: (?<why>no such user found) from .*)|(?<why>SECURITY VIOLATION: [Rr]oot login attempted|Maximum login attempts))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

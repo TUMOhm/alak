@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":212,"user_id":1,"username":"malee","user_type":"JWT","user_role":"Security Analyst","version":"2022.0.0","source_ip":"192.0.2.6","event_timestamp":"2026-12-31T10:00:00.000Z","message":"Tag office has been added","result_status":"success","event_data":{},"event_object":"detection_tag","event_action":"created"}

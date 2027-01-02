@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"last_persisted_time":1798700525000,"username_count":1,"description":"Many refused sign-ins followed by a good one\n","rules":[{"type":"CRE_RULE","id":100407}],"event_count":22,"flow_count":0,"assigned_to":"malee","offense_type":0,"offense_source":"198.51.100.66","severity":8,"credibility":4,"relevance":5,"magnitude":8,"id":77,"categories":["User Login Failure"],"status":"OPEN"}

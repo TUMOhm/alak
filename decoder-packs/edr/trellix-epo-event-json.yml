@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trellix-epo-event-json
+version: "1.0.0"
+vendor: Trellix
+name: Trellix ePO Event As JSON
+description: Decodes threat events read from the interface of Trellix ePolicy Orchestrator, computer, user, threat, file and what was done.
+priority: 30
+format: trellix-epo-event-json
+event_name: EPO.EVENT
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: epo
+  category: antivirus
+
+match:
+  literals:
+    - '"EPOEvents.ThreatCategory"'
+    - '"EPOEvents.ThreatEventID"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [EPOEvents.SourceUserName, EPOEvents.TargetUserName]
+  hostname: EPOEvents.AnalyzerHostName
+  attributes:
+    event_id: EPOEvents.ThreatEventID
+    threat_category: EPOEvents.ThreatCategory
+    threat_name: EPOEvents.ThreatName
+    threat_action: EPOEvents.ThreatActionTaken
+    threat_handled: EPOEvents.ThreatHandled
+    file_name: EPOEvents.TargetFileName
+    finding_severity: EPOEvents.ThreatSeverity

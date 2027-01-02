@@ -1,2 +1,2 @@
 # Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
-{"action":"login","actionDetails":{"providedReason":"null","requestUrl":"/v2.0/cases"},"category":"","sourceIp":"203.0.113.10","status":"SUCCESS","tenantName":"","timestamp":"2026-04-12 15:39:32+00:00","user":{"email":"dana"}}
+{"action":"search_messages","actionDetails":{"providedReason":"null","requestUrl":"/v1.0/search_v2/"},"category":"search-and-respond-notifications","sourceIp":"192.0.2.6","status":"SUCCESS","tenantName":"","timestamp":"2026-12-31T10:00:00.000Z","user":{"email":"malee@example.com"}}

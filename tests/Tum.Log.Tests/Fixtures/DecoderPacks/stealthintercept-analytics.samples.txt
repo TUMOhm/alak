@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<134>Dec 31 10:00:00 srv7 StealthINTERCEPT - SI Analytics_Brute Force Attack - Severity=Warning Component=4 OrigServer=srv7 usrName=svc-web UserName= UserSID= NumberOfLogins=1940 UsedLoginProtocols=Kerberos AttackingHost=(UNKNOWN) 192.0.2.6 AttackingHostIp=192.0.2.6 AttackedHost=dc1.example.com AttackedHostIp=192.0.2.9 AlertText=Activity still in process.

@@ -48,7 +48,10 @@ detection:
         suser|startswith: 'Tenable'
     tenable_key:
         msg|re: '(?i)^New (?:API key|user) .* created\b'
-    condition: nozomi or claroty or claroty_ctd or (dragos and not dragos_test) or (tenable and ((tenable_change and not tenable_itself) or tenable_key))
+    more_radiflow:
+        cef_vendor: 'radiflow'
+        PayloadSanitized|re: '(?i)\bcat=''?Cyber'
+    condition: (nozomi or claroty or claroty_ctd or (dragos and not dragos_test) or (tenable and ((tenable_change and not tenable_itself) or tenable_key))) or (more_radiflow or nozomi or claroty or (tenable and ((tenable_change and not tenable_itself) or tenable_key)))
 
 falsepositives:
     - Planned maintenance of the devices

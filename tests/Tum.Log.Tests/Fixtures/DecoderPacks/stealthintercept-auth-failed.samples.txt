@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<134>Dec 31 10:00:00 srv7 StealthINTERCEPT - Authentication Auth failed - PolicyName="AD: Unsuccessful Account Authentications" Domain="EX" Server="EX\dc1" ServerAddress="192.0.2.9" Perpetrator="EX\malee" ClientHost="pc14.example.com" ClientAddress="192.0.2.6" TargetHost="dc1.example.com"

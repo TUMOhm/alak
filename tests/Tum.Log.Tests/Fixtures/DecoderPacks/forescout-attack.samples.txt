@@ -1,3 +1,5 @@
 # Written by hand in the form of the product; names and addresses are made up.
 <165>Jan  2 10:02:01 nac1 forescout-syslog[2895]: Port bite. Source: 10.9.9.9. Destination: 192.0.2.20:139
 <165>Jan  2 10:02:02 nac1 forescout-syslog[2895]: Block Event: Host: 10.9.9.9, Target: 192.0.2.21, Time: 1798800000, Service: 23/TCP, Is Virtual Firewall blocking rule: false, Reason: Port block
+<13>Dec 31 10:00:00 nac1 ACTIONidentity: Port bite. Source: 192.0.2.6. Destination: 192.0.2.16:139
+<13>Dec 31 10:00:00 nac1 ACTIONidentity: Potentially malicious running process found

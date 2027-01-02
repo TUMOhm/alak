@@ -5,7 +5,7 @@
 title: Application Stopped An Address That Guesses
 id: 8e29cac1-57d8-5262-9fc5-b29c5c9faeac
 status: stable
-description: The guard of GitLab, Nextcloud, Grafana or authentik against guessing slowed down or blocked an address.
+description: The guard of GitLab, Nextcloud, Grafana or authentik against guessing slowed down or blocked an address, or fail2ban, ConfigServer or ASSP did so for a server program.
 level: low
 tags:
     - attack.credential_access
@@ -29,6 +29,8 @@ detection:
         audit_action: 'suspicious_request'
     mailcow:
         EventName: 'MAILCOW.BAN'
+    guard:
+        EventName: 'GUARD.BAN'
     auth0:
         logsource.product: 'auth0'
         record_type:
@@ -37,7 +39,7 @@ detection:
             - 'limit_ui'
             - 'limit_sul'
             - 'pwd_leak'
-    condition: gitlab or nextcloud or authentik or mailcow or auth0
+    condition: gitlab or nextcloud or authentik or mailcow or guard or auth0
 
 falsepositives:
     - A program with an old password

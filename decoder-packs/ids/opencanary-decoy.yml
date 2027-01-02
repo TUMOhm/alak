@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: opencanary-decoy
+version: "1.0.0"
+vendor: Thinkst
+name: OpenCanary Decoy
+description: Decodes visits to an OpenCanary decoy, who came, to which port and with which name.
+priority: 30
+format: opencanary-decoy
+event_name: CANARY.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: opencanary
+  service: decoy
+  category: ids
+
+match:
+  literals:
+    - '"node_id"'
+    - '"logdata"'
+    - '"local_time"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: src_host
+  hostname: node_id
+  attributes:
+    finding_title: logtype
+    decoy_name: node_id
+    target_user: logdata.USERNAME
+    destination_port: dst_port
+    path: logdata.PATH

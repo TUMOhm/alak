@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event":{"domain":"www.example.org","protocol":"https","risk_score":"low","event_time":"2026-12-31T10:00:00.000Z","pe_rulename":"Business","product":"MSIP","vendor":"Menlo Security","request_type":"GET","categories":"Business and Economy","severity":"5","x-client-ip":"192.0.2.6","name":"page_request","url":"https://www.example.org/","userid":"malee","pe_action":"isolate","response_code":"200"}}

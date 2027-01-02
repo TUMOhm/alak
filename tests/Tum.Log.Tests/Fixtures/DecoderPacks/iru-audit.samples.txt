@@ -1,2 +1,3 @@
 # Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
 {"id":"7d1c2b6e-1111-2222-3333-000000000001","action":"delete","occurred_at":"2026-04-12T10:00:00Z","actor_id":"7d1c2b6e-1111-2222-3333-000000000002","actor_type":"user","target_id":"7d1c2b6e-1111-2222-3333-000000000003","target_type":"blueprint","target_component":null,"new_state":{"name":"Old"},"metadata":null,"admin":{"email":"dana","role":"Admin"}}
+{"id":"01JN","action":"update","occurred_at":"2026-12-31T10:00:00.000Z","actor_id":"cf40","actor_type":"user","target_id":"449e","target_type":"blueprint","target_component":"library_items","new_state":{"name":"Office"},"admin":{"email":"malee@example.com","role":"admin"}}

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kaspersky-launch-denied
+version: "1.0.0"
+vendor: Kaspersky
+name: Kaspersky Program Start Refused
+description: Decodes programs that the start control of Kaspersky Endpoint Security refused.
+priority: 31
+format: kaspersky-launch-denied
+event_name: APPCONTROL.EVENT
+category: AuditTrail
+
+logsource:
+  product: kaspersky
+  service: endpoint_security
+  category: edr
+
+match:
+  literals:
+    - 'GNRL_EV_APPLICATION_LAUNCH_DENIE'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 )?(?:[\d-]+T\S+ (?<host>\S+) )?KES(?:\|[\d.]+)?:? (?:\S+ )?GNRL_EV_APPLICATION_LAUNCH_DENIED? \[event@\d+ p1="[^"]*" p2="(?<user>[^"]*)".*? p6="(?<file>[^"]*)" p7="(?<path>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    event_type: file
+    TargetFilename: path

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: mysql-auth-failed
-version: "1.1.0"
+version: "1.2.0"
 vendor: Oracle
 name: MySQL and MariaDB Sign-in Failed
 description: Decodes refused sign-ins in the MySQL and MariaDB error log.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:\d{4}-\d\d-\d\d[T ]+[\d:.]+(?:Z|[+-]\d\d:\d\d)?|\d{6} +[\d:]+)\s+(?:(?:\d+ )?\[(?:Note|Warning|ERROR)\] (?:\[[^\]]+\] ){0,2}|\d+ Connect\s+)Access denied for user ''(?<user>.*)''@''(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<host>[^'']*))''(?: \((?<why>using password: [A-Z]+)\))\s*$'
+  pattern: '^(?:\d{4}-\d\d-\d\d[T ]+[\d:.]+(?:Z|[+-]\d\d:\d\d)?|\d{6} +[\d:]+)\s+(?:(?:\d+ )?\[(?:Note|Warning|ERROR)\] (?:\[[^\]]+\] ){0,2}|\d+ Connect\s+)Access denied for user ''(?<user>.*)''@''(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<host>[^'']*))''(?: \((?<why>using password: [A-Z]+)\))?\s*$'
 
 mappings:
   keep_unmapped: false

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"campaign_id":"2b054111","time":"2026-12-31T10:00:00.000Z","hostname":"pc7","level":"Alert","module":"Filescan","message":"Malware file found","scanid":"S-Vav","score":96,"file":{"path":"C:\\Users\\Public\\a.exe","ext":".exe","type":"EXE","md5":"4417209fab0f7bc3c0b9f3933bddb9fb"},"log_version":"v2.0.0"}

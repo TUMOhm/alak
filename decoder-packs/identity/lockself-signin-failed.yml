@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lockself-signin-failed
+version: "1.0.0"
+vendor: LockSelf
+name: LockSelf Sign-in Failed
+description: Decodes refused sign-ins to the password vault LockSelf.
+priority: 30
+format: lockself-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: lockself
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"organisationName"'
+    - '"logType"'
+    - '"logObject"'
+    - '"Authentication failed"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: userEmail
+  client_ip: userIp
+  attributes:
+    reason: logMessage
+    client_address: userIp

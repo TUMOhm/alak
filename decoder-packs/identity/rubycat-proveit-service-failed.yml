@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rubycat-proveit-service-failed
+version: "1.0.0"
+vendor: Rubycat
+name: Rubycat PROVE IT Server Refused Sign-in
+description: Decodes that a server behind the bastion Rubycat PROVE IT refused the sign-in of a person.
+priority: 31
+format: rubycat-proveit-service-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: rubycat
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"USER_SERVICE_CONNECTION_FAILURE"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?\uFEFF?@cee: \{.*?"authUserName": "(?<user>[^"]*)".*?"reason": "(?<why>AUTH_ERROR)".*?"service": \{.*?"host": "(?<target>[^"]*)".*?"ip": "(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    target: target
+    client_address: src

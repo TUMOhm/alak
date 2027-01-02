@@ -5,7 +5,7 @@
 title: Phone Protection Sees A Grave Threat
 id: 702d9bdb-4b6d-5537-8bfc-3c66b6d90463
 status: stable
-description: Check Point Harmony Mobile, Lookout or Zimperium reports a threat of high weight on a phone, such as phishing, a bad app or a network that reads along.
+description: Check Point Harmony Mobile, Lookout, Pradeo or Zimperium reports a threat of high weight on a phone, such as phishing, a bad app or a network that reads along.
 level: medium
 tags:
     - attack.initial_access
@@ -18,10 +18,13 @@ detection:
     event:
         EventName: 'MOBILE.THREAT'
         finding_severity|re: '(?i)^(?:high|critical|elevated)$'
+    kind:
+        EventName: 'MOBILE.THREAT'
+        finding_type|re: '^(?:SMISHING_ALERT|RogueCellTower)$'
     solved:
         alert_status|re: '(?i)^resolved$'
         change_type|re: '(?i)^updated$'
-    condition: event and not solved
+    condition: (event or kind) and not solved
 
 falsepositives:
     - Sites that are wrongly rated

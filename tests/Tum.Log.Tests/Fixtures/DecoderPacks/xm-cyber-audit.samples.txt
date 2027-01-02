@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"_id":"64b2","details":"malee@example.com Logged in via user","eventSubType":"CONSOLE_LOGIN","eventType":"ACCESS","objectName":"User","objectType":"USER","tenant":"example","terminalId":{"hostname":"example.net","ip":"192.0.2.6"},"timestamp":"2026-12-31T10:00:00.000Z","userId":{"email":"malee@example.com","name":"Malee"}}

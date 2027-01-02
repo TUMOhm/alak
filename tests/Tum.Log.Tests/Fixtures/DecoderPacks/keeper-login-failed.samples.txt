@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"remote_address":"192.0.2.6","audit_event":"login_failure","category":"login","client_version":"EMConsole.17.1.2","username":"malee@example.com","enterprise_id":1669,"timestamp":"2026-12-31T10:00:00.000Z"}

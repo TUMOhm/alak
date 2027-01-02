@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: guardicore-signin-failed
+version: "1.0.0"
+vendor: Akamai
+name: Guardicore Sign-in Failed
+description: Decodes refused sign-ins to the console of Guardicore Centra.
+priority: 12
+format: guardicore-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: guardicore
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'CEF:0|Guardicore|Centra|'
+    - 'tried to login but failed'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 \S+ \S+ \S+ \S+ \S+ (?:- )?)?(?:\w{3} +\d+ [\d:]+ \S+ )?CEF:0\|Guardicore\|Centra\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^\n]*?suser=(?<user>\S+) msg=User [^\n]*? tried to login but failed due to the following reason: (?<why>[^=\n]*?)(?: src=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?(?: \w+=.*)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

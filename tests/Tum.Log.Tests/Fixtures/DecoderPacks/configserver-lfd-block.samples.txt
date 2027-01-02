@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 web1 lfd[28641]: (sshd) Failed SSH login from 192.0.2.66 (TH/Thailand/host66.example.net): 5 in the last 300 secs - *Blocked in csf* [LF_SSHD]

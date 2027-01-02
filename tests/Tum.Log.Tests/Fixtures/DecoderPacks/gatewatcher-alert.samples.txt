@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"observer":{"vendor":"gatewatcher","product":"gcenter","hostname":"gcenter1"},"event":{"kind":"alert","module":"ransomware_detect","severity":1,"dataset":"alert","category":["network","intrusion_detection"],"created":"2026-12-31T10:00:00.000Z"},"source":{"ip":"192.0.2.6","port":50886},"destination":{"ip":"198.51.100.66","port":445},"@timestamp":"2026-12-31T10:00:00.000Z","@version":"1"}

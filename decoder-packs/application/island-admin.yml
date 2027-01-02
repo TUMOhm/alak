@@ -9,6 +9,7 @@ name: Island Admin Actions
 description: Decodes what administrators did in the console of the Island browser.
 priority: 32
 format: island-admin
+event_name: PRODUCT.ADMIN
 category: AuditTrail
 
 logsource:
@@ -31,8 +32,10 @@ mappings:
   timestamp: timestamp
   client_ip: sourceIp
   user_id: [email, apiKeyName]
-  event_name: actionType
   attributes:
     audit_action: actionType
     object_type: entityType
+    target_type: entityType
     target: entityName
+    area: actionDomain
+    role: roleName

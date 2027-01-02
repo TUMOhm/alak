@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: domino-auth-failed
-version: "1.0.0"
+version: "1.2.0"
 vendor: HCL
 name: HCL Domino Sign-in Failed
 description: Decodes refused sign-ins to the mail server HCL (IBM) Domino.
@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\[[\w:-]+\] )?(?:\d[\d-]+ [\d:]+(?: [AP]M)? +)?(?:smtp|SMTP Server|http|HTTP Server|pop3|imap|ldap)(?: \[[\w:-]+\])?: ?(?:(?<user>.*) \[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\] (?<why>authentication failure) using internet password|(?<why>Authentication failed) for user (?<user>.*) ; connecting host \[?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]?)\s*$'
+  pattern: '^(?:<\d+>)?(?:\[[\w:-]+\] )?(?:\d[\d-]+ [\d:]+(?: [AP]M)? +)?(?:smtp|SMTP Server|http|HTTP Server|pop3|imap|ldap)(?: \[[\w:-]+\])?:? ?(?:(?<user>.*) \[?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]? (?<why>authentication failure) using internet password|(?<why>Authentication failed) for user (?<user>.*) ; connecting host \[?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]?)\s*$'
 
 mappings:
   keep_unmapped: false

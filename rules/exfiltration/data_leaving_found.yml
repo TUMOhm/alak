@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Secret Data On Its Way Out Of The Company
+id: d00757df-d490-53c9-b8da-2cb916df5b46
+status: stable
+description: A product against data loss opened a grave incident, found secret data in an upload or stopped it.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1567
+
+logsource:
+    product: tumlog
+
+detection:
+    incident:
+        EventName: 'DLP.INCIDENT'
+    grave:
+        finding_severity|re: '(?i)^(?:critical|high)$'
+    found:
+        alert_status|re: '(?i)^dirty$'
+    closed:
+        alert_status|re: '(?i)closed|resolved'
+    browser:
+        EventName: 'BROWSER.ACTION'
+        device_action|re: '(?i)^block'
+        reason|re: '(?i)\bdlp\b|sensitive data'
+    pasted:
+        EventName: 'DLP.INCIDENT'
+        logsource.product: 'seraphic'
+        finding_title|re: '(?i)^dlpViolation$'
+    condition: pasted or (incident and (grave or found) and not closed) or browser
+
+falsepositives:
+    - Work with customers' data by employees who do not know the rules

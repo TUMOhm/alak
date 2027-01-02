@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: xm-cyber-audit
+version: "1.0.0"
+vendor: XM Cyber
+name: XM Cyber Audit
+description: Decodes what people do in the console of XM Cyber.
+priority: 30
+format: xm-cyber-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: xmcyber
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"eventSubType"'
+    - '"terminalId"'
+    - '"objectType"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [userId.email, userId.name]
+  client_ip: terminalId.ip
+  attributes:
+    audit_action: eventSubType
+    target_type: objectType
+    target: objectName
+    message_text: details

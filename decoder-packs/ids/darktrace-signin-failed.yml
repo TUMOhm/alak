@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: darktrace-signin-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Darktrace
 name: Darktrace Sign-in Failed
 description: Decodes refused sign-ins at the web page of Darktrace.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:darktrace(?:\[\d+\])?:? +)?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"username": ?"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?(?:401|403)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:darktrace(?:_audit)?(?:\[\d+\])?:? +)?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"username": ?"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?(?:40[13]|\d+, ?"description": ?"Failed login")'
 
 mappings:
   keep_unmapped: false

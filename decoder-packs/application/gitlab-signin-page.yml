@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: gitlab-signin-page
-version: "1.0.0"
+version: "1.1.0"
 vendor: GitLab
 name: GitLab Sign-in Failed
 description: Decodes refused sign-ins in production_json.log of GitLab.
@@ -23,11 +23,12 @@ match:
     - '"controller":"SessionsController","action":"create","status":0'
     - '"controller":"SessionsController","action":"create","status":401'
     - '"controller":"SessionsController","action":"create","status":422'
+    - '"controller":"OmniauthCallbacksController","action":"failure"'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?(?:"key":"login"|"login"|"username"):"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"remote_ip":"(?<src>[0-9a-fA-F:.]+)"'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?(?:"key":"username","value"|"key":"login"|"login"|"username"):"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"remote_ip":"(?<src>[0-9a-fA-F:.]+)"'
 
 mappings:
   keep_unmapped: false

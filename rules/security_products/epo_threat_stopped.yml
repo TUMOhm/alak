@@ -27,7 +27,17 @@ detection:
         finding_text|re: '(?i)<ThreatActionTaken>(?:none|[^<]*would|[^<]*allow|[^<]*fail)'
     unhandled:
         finding_text|re: '(?i)<ThreatHandled>(?:0|false)<'
-    condition: event and ((kind and not left and not unhandled) or (behaviour and bad_name))
+    json_kind:
+        threat_category|re: '^(?:av\.(?:detect|reputation|heuristic)|mail\.detect)'
+    json_behaviour:
+        threat_category|startswith: 'hip.'
+    json_bad_name:
+        threat_name|re: '(?i)malware|ransom|mimikatz|credential|lsass|exploit|nightmare|shadow|encrypt'
+    json_left:
+        threat_action|re: '(?i)^(?:none|.*would|.*allow|.*fail)'
+    json_unhandled:
+        threat_handled|re: '(?i)^(?:0|false)$'
+    condition: event and ((kind and not left and not unhandled) or (behaviour and bad_name) or (json_kind and not json_left and not json_unhandled) or (json_behaviour and json_bad_name))
 
 falsepositives:
     - Unwanted but harmless programs

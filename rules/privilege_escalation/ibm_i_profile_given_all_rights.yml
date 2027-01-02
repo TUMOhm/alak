@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Profile Of An IBM i System Given Full Rights
+id: bc9c6d33-391c-5852-80e0-958b4b7a7398
+status: stable
+description: On an IBM i system a user profile was made or changed so that it holds the special authority over all objects or over the security settings. Such a profile reads and changes everything.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'IBM'
+        cef_product: 'IBM i'
+        cef_name: 'T-CP'
+    rights:
+        PayloadSanitized|re: '(?i)\*(?:ALLOBJ|SECADM|AUDIT)\b'
+    condition: event and rights
+
+falsepositives:
+    - A new security officer

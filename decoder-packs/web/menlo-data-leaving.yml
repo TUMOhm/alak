@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: menlo-data-leaving
+version: "1.0.0"
+vendor: Menlo Security
+name: Menlo Security Data Finding
+description: Decodes files in which Menlo Security found data that should not leave.
+priority: 30
+format: menlo-data-leaving
+event_name: DLP.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: menlo
+  service: dlp
+  category: audit
+
+match:
+  literals:
+    - '"Menlo Security"'
+    - '"ccl_ids"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: event.userid
+  attributes:
+    finding_title: event.rule_name
+    finding_type: event.ccl_ids
+    alert_status: event.status
+    file_name: event.filename
+    url: event.dst_url

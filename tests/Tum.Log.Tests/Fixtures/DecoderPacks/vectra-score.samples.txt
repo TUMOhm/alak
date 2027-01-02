@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+-: {"version": "114285", "account_id": 123456, "headend_addr": "192.0.2.50", "account_uid": "malee", "threat": 33, "certainty": 37, "quadrant": "low", "score_decreases": false, "privilege": 1, "href": "https://vectra.example.com/", "category": "ACCOUNT SCORING", "last_detection_type": "Privilege Anomaly: Unusual Trio", "vectra_timestamp": "1740568831"}

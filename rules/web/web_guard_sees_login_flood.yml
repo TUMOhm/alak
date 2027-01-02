@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Bot Guard Sees Guessing Of Passwords And Does Not Stop It
+id: 06da9321-a9f1-5222-9ffe-806d8bb67229
+status: stable
+description: The bot guard DataDome sees that programs try passwords, take over accounts or flood an address of the website, and protection is switched off for that address.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.004
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'BOT.ATTACK'
+        protected: 'false'
+    condition: event
+
+falsepositives:
+    - An address that is only watched on purpose

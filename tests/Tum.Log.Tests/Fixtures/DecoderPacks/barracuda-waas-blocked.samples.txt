@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Aug  3 15:04:35 Barracuda cat=WF dst=192.0.2.25 dpt=23075 act=DENY msg= duser= src=203.0.113.77 spt=56017 requestMethod=GET app=TLSv1.3 requestContext= rt=1798711200552 request=/.git/config requestClientApplication=Mozilla/5.0 (Macintosh) dvchost=w1 cn2=56017 cn2Label=ProxyPort cs1=security-policy cs1Label=RuleID cs2=NONE cs2Label=FollowUpAction cs3=GLOBAL cs3Label=RuleType cs4=Forceful Browsing cs4Label=AttackGroup cs5=203.0.113.77 cs5Label=ProxyIP

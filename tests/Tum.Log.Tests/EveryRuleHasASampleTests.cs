@@ -34,6 +34,9 @@ namespace Tum.Log.Tests;
 public sealed class EveryRuleHasASampleTests
 {
     private static readonly string Root = FindRoot();
+
+    /// <summary>Readers of products that write nothing but alarms, so that no ordinary line exists: Tracebit reports only that a decoy was used.</summary>
+    private static readonly string[] OnlyAlarms = ["tracebit-alert"];
     private static readonly Dictionary<string, SigmaRule> Rules = Directory
         .GetFiles(Path.Combine(Root, "rules"), "*.yml", SearchOption.AllDirectories)
         .ToDictionary(f => Path.GetRelativePath(Path.Combine(Root, "rules"), f).Replace('\\', '/'), f => SigmaRuleParser.ParseYaml(File.ReadAllText(f)));
@@ -142,7 +145,7 @@ public sealed class EveryRuleHasASampleTests
 
         wrong.AddRange(from file in Directory.GetFiles(Path.Combine(Root, "decoder-packs"), "*.yml", SearchOption.AllDirectories)
                        let reader = Path.GetFileNameWithoutExtension(file)
-                       where read.GetValueOrDefault("Pack:" + reader) < 3
+                       where read.GetValueOrDefault("Pack:" + reader) < 3 && !OnlyAlarms.Contains(reader)
                        orderby reader
                        select $"{reader} reads {read.GetValueOrDefault("Pack:" + reader)} ordinary lines, not 3");
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
