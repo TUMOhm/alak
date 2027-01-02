@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ubika-cloud-protector-next-alert
+version: "1.0.0"
+vendor: Ubika
+name: Ubika Cloud Protector Next Generation Alert
+description: Decodes the attacks that Ubika Cloud Protector of the next generation sees or stops.
+priority: 30
+format: ubika-cloud-protector-next-alert
+event_name: WAF.DETECT
+category: AuditTrail
+
+logsource:
+  product: ubika
+  service: waap
+  category: waf
+
+match:
+  literals:
+    - '"logAlertUid"'
+    - '"attackFamily"'
+    - '"reaction"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: request.ipSource
+  attributes:
+    finding_type: tokens.attackFamily
+    finding_title: [tokens.icxRuleName, tokens.reason]
+    risk: tokens.riskLevel
+    device_action: context.reaction
+    url: request.path
+    method: request.method
+    site: request.hostname

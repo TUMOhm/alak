@@ -37,6 +37,8 @@ detection:
             - 'kernel failure in previous boot'
             - 'System rebooted because of kernel failure'
             - '/REBOOT('
+            - 'Operator cold reboot from '
+            - 'Operator warm reload from '
     freebsd:
         app_name:
             - 'reboot'

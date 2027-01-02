@@ -220,9 +220,15 @@ detection:
     reported_stopped:
         device_action|re: '(?i)block|drop|reject|deni'
     # ntopng rates each flow; from 50 on it calls it a warning.
+    versa_seen:
+        logsource.product: 'versa'
+        rule_priority:
+            - '1'
+            - '2'
+        device_action|re: '(?i)^(?:alert|allow)$'
     ntopng_flow:
         is_flow_alert|re: '(?i)^true$'
         score|re: '^(?:[5-9]\d|\d{3,})$'
-    condition: ntopng_flow or securesphere or sdwan_edge or (reported and not reported_stopped) or 1 of leef_* or fortigate_old or suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or (meraki_ids and not meraki_stopped) or cloudgen or zyxel_ips
+    condition: versa_seen or ntopng_flow or securesphere or sdwan_edge or (reported and not reported_stopped) or 1 of leef_* or fortigate_old or suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or (meraki_ids and not meraki_stopped) or cloudgen or zyxel_ips
 falsepositives:
     - Vulnerability scanners

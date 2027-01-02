@@ -67,6 +67,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "exabeam",
             "besecure",
             "ubika",
+            "versa",
+            "velocloud",
+            "akamai",
             "ogo",
             "fastly",
             "datadome",
@@ -421,6 +424,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         {
             "web",
             "nsx",
+            "rios",
             "honeypot",
             "ndr",
             "siem",

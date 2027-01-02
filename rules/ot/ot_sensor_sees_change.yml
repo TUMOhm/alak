@@ -35,8 +35,8 @@ detection:
         cef_name|re: '(?i)\b(?:spoofing|flooding|scan detected|firmware|program(?:ming)?|unauthorized|illegal|password guessing|excessive login|new (?:activity|asset)|mode change|configuration change)\b'
     claroty_ctd:
         cef_vendor: 'Claroty'
-        cef_signature_id: 'Alert'
-        cef_name|re: '(?i)\b(?:Configuration|Firmware|Program|Online Edit|Mode Change|Login|Scan)\b'
+        cef_signature_id|startswith: 'Alert'
+        cef_name|re: '(?i)\b(?:Configuration|Firmware|Program|Online Edit|Mode Change|Login|Scan|Policy Violation|Memory Reset|Value Write)\b'
     dragos:
         cef_vendor: 'Dragos'
         cef_signature_id: 'notification'

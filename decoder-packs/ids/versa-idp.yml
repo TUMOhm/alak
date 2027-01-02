@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: versa-idp
+version: "1.0.0"
+vendor: Versa Networks
+name: Versa Intrusion Prevention
+description: Decodes the attacks that Versa Analytics passes on.
+priority: 40
+format: versa-idp
+event_name: IDS.NOTICE
+category: AuditTrail
+
+logsource:
+  product: versa
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'idpLog, applianceName='
+  condition: any
+
+parse:
+  primitive: kv
+
+mappings:
+  keep_unmapped: false
+  client_ip: sourceIPv4Address
+  destination_ip: destinationIPv4Address
+  source_port: sourceTransportPort
+  destination_port: destinationTransportPort
+  action: idpAction
+  hostname: applianceName
+  attributes:
+    attack_name: signatureMsg
+    alert_category: classMsg
+    signature_id: signatureId
+    rule_priority: signaturePriority
+    device_action: idpAction
+    client_address: sourceIPv4Address
