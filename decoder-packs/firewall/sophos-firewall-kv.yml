@@ -17,7 +17,6 @@ logsource:
 
 match:
   literals:
-    - "log_subtype="
     - "log_component="
   condition: all
 

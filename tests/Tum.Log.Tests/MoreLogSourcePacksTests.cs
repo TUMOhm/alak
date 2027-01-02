@@ -499,7 +499,7 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("checkpoint-syslog-kv.samples.txt", "00")] // A blocked connection, even one of a rule that is rated high, is no attack report.
     [InlineData("checkpoint-syslog-native.samples.txt", "0")]
     [InlineData("huawei-usg-syslog.samples.txt", "01")]
-    [InlineData("sophos-firewall-kv.samples.txt", "01")]
+    [InlineData("sophos-firewall-kv.samples.txt", "010")] // the last is a failed sign-in of an administrator
     [InlineData("paloalto-panos-threat.samples.txt", "1")]
     [InlineData("paloalto-panos-traffic.samples.txt", "00")]
     [InlineData("cisco-asa-deny.samples.txt", "0000")]

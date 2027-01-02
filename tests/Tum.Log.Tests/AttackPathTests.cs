@@ -18,10 +18,10 @@ public class AttackPathTests
     private AttackPath? See(int minute, string technique, SigmaRuleLevel level, string? host = null, string? user = null, string? from = null, string? to = null, bool agent = false, string tenant = "t")
     {
         var a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (host != null) a[TumLogAttributes.Hostname] = host;
-        if (to != null) a[TumLogAttributes.DestinationIp] = to;
+        if (host is not null) a[TumLogAttributes.Hostname] = host;
+        if (to is not null) a[TumLogAttributes.DestinationIp] = to;
         if (agent) a["agent_id"] = "agt-" + host;
-        var entry = new TumLogEntry { TimestampUtc = Start.AddMinutes(minute), EventName = "X", UserId = user, ClientIp = from, Attributes = a };
+        var entry = new TumLogEntry { TimestampUtc = Start.AddMinutes(minute), EventName = "X", UserId = user, ClientIp = from ?? "", Attributes = a };
         return _paths.Observe(tenant, entry, technique.Length == 0 ? [] :
             [new SigmaMatchResult { RuleId = technique, RuleTitle = "Rule " + technique, Level = level, MitreTechniques = [technique] }]);
     }
@@ -38,6 +38,27 @@ public class AttackPathTests
         Assert.Equal(["vpn1", "pc7", "server1"], path.Steps.Select(s => s.Host));
         Assert.Contains("203.0.113.9 -> vpn1 (somchai): Rule T1078", path.Describe());
         Assert.Null(See(12, "T1041", SigmaRuleLevel.High, "server1", "somchai"));   // the same path alerts once
+    }
+
+    [Fact]
+    public void One_Person_Is_Joined_However_The_Logs_Write_The_Name_And_Masked_People_Are_Not()
+    {
+        var sysmon = new TumLogEntry { TimestampUtc = Start, Attributes = new() { [TumLogAttributes.Hostname] = "pc7", ["User"] = @"CORP\somchai" } };
+        Assert.Null(_paths.Observe("t", sysmon, [new SigmaMatchResult { RuleId = "a", RuleTitle = "A", Level = SigmaRuleLevel.High }]));
+        Assert.Null(See(1, "T1136", SigmaRuleLevel.Medium, "vpn1", "Somchai"));
+        var mail = new TumLogEntry { TimestampUtc = Start.AddMinutes(2), UserId = "somchai@corp.example" };
+        string? person = AttackPathTracker.PersonOf(mail);
+        mail.UserId = "s***i@corp.example";   // what masking leaves
+        var path = _paths.Observe("t", mail, [new SigmaMatchResult { RuleId = "b", RuleTitle = "B", Level = SigmaRuleLevel.High }], person);
+
+        Assert.NotNull(path);
+        Assert.Equal(@"CORP\somchai", path.Name);
+        Assert.Equal([false, true, true], path.Steps.Select(s => s.Likely));
+        for (int i = 0; i < 9; i++)
+        {
+            Assert.Null(See(10 + i, "T10" + (10 + i), SigmaRuleLevel.High, "srv" + i, "k***a@corp.example"));   // who this is, nobody knows
+            Assert.Null(See(10 + i, "T10" + (10 + i), SigmaRuleLevel.High, "box" + i, "info@shop" + i + ".example"));
+        }
     }
 
     [Fact]

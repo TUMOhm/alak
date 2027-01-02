@@ -192,7 +192,8 @@ public sealed class CloudConnectorSyncWorkerTests : IDisposable
         var worker = Worker();
 
         await worker.StartAsync(CancellationToken.None);
-        await Task.Delay(50);
+        // Off: it ends by itself, however busy the computer is. On: it is still there after a moment.
+        await Task.WhenAny(worker.ExecuteTask!, Task.Delay(off ? 30_000 : 50));
 
         Assert.Equal(off, worker.ExecuteTask!.IsCompleted);
         await worker.StopAsync(CancellationToken.None);

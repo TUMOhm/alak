@@ -100,6 +100,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         var otSnapshot = SnapshotOtIdentity(entry);
+        string? person = AttackPathTracker.PersonOf(entry);   // raw, before masking
         // 1. Process log through TUMLog Core first (PII masking, Inbound threat detection, WORM Merkle chaining)
         // ISO-27001 guarantee: 100% of logs are committed to immutable WORM storage before downstream sampling.
         var processed = await _engine.LogAsync(entry, cancellationToken);
@@ -114,7 +115,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         ObserveIoc(processed);
-        return WithBehavior(processed, EvaluateSealed(processed));
+        return WithBehavior(processed, EvaluateSealed(processed, person));
     }
 
     /// <summary>Maximum number of events accepted in a single <see cref="IngestBatchAsync"/> call.</summary>
@@ -136,6 +137,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         // them in parallel first (TS-123). OT observation and routing run in list order before that, on the raw entries.
         var sealing = new Task<TumLogEntry>?[count];
         var canaries = entries.Select(e => e == null ? null : FindCanary(e)).ToList();   // raw, before masking
+        var people = entries.Select(e => e == null ? null : AttackPathTracker.PersonOf(e)).ToList();
         var routed = new IngestLogResponse?[count];
         var toSeal = new List<int>(count);
         var otSnapshots = new TumLogEntry?[count];
@@ -204,7 +206,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
                     continue;
                 }
 
-                results.Add(new IngestBatchResult(await ProcessSealedAsync(canaries[i], sealedEntry, cancellationToken).ConfigureAwait(false), null));
+                results.Add(new IngestBatchResult(await ProcessSealedAsync(canaries[i], people[i], sealedEntry, cancellationToken).ConfigureAwait(false), null));
             }
             catch (Exception ex)
             {
@@ -226,11 +228,11 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     {
         ArgumentNullException.ThrowIfNull(raw);
         ArgumentNullException.ThrowIfNull(sealedEntry);
-        return ProcessSealedAsync(FindCanary(raw), sealedEntry, cancellationToken);
+        return ProcessSealedAsync(FindCanary(raw), AttackPathTracker.PersonOf(raw), sealedEntry, cancellationToken);
     }
 
     /// <summary>Everything after the seal: canary report, then evaluation and behavioral scoring.</summary>
-    private async Task<IngestLogResponse> ProcessSealedAsync(Tum.Siem.Domain.Entities.Detection.CanaryTokenDto? canary, TumLogEntry sealedEntry, CancellationToken cancellationToken)
+    private async Task<IngestLogResponse> ProcessSealedAsync(Tum.Siem.Domain.Entities.Detection.CanaryTokenDto? canary, string? person, TumLogEntry sealedEntry, CancellationToken cancellationToken)
     {
         if (canary != null)
         {
@@ -238,7 +240,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         ObserveIoc(sealedEntry);
-        return WithBehavior(sealedEntry, EvaluateSealed(sealedEntry));
+        return WithBehavior(sealedEntry, EvaluateSealed(sealedEntry, person));
     }
 
     /// <summary>
@@ -445,7 +447,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private Tum.Siem.Domain.Entities.Detection.CanaryTokenDto? FindCanary(TumLogEntry entry)
         => _canaries?.FindIn(string.Join("\n", entry.PayloadSanitized, entry.RequestPath, entry.UserId, entry.EventName));
 
-    private IngestLogResponse EvaluateSealed(TumLogEntry processed)
+    private IngestLogResponse EvaluateSealed(TumLogEntry processed, string? person)
     {
         // 2. Smart In-Line Sampling Check for live analytics/alerting (Protects compute/memory from flash crowd saturation)
         var sampling = _governor.Evaluate(processed);
@@ -473,7 +475,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         _analytics.RecordEvent(processed, sigmaMatches);
 
         // 4b. Signs too weak alone, joined by computer, user or address, become one alert with the whole path.
-        AttackPath? path = _paths?.Observe(_tenants?.TenantId ?? TenantIds.Default, processed, sigmaMatches);
+        AttackPath? path = _paths?.Observe(_tenants?.TenantId ?? TenantIds.Default, processed, sigmaMatches, person);
         if (path != null)
         {
             _ = InCallerTenant(() => ReportPathAsync(path, processed));
@@ -564,22 +566,27 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private async Task ReportPathAsync(AttackPath path, TumLogEntry last)
     {
         string title = $"Attack path: {path.Steps.Select(s => s.Rule).Distinct().Count()} different signs on {path.Kind} {path.Name}";
+        var attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [AttackPathTracker.EventsAttribute] = string.Join(',', path.Steps.Select(s => s.LogId)) };
+        if (TumLogAttributes.Get(last, TumLogAttributes.Hostname) is { Length: > 0 } host)
+        {
+            attributes[TumLogAttributes.Hostname] = host;
+        }
+
         try
         {
             var sealedPath = await _engine.LogAsync(new TumLogEntry
             {
                 TimestampUtc = last.TimestampUtc,
-                EventName = "ATTACK.PATH",
+                EventName = AttackPathTracker.EventName,
                 Category = LogCategory.SecurityThreat,
                 Severity = "Critical",
                 ApplicationName = "tum-siem",
                 Environment = last.Environment,
                 ClientIp = last.ClientIp,
+                UserId = AttackPathTracker.UserOf(last),
                 StandardAction = "ATTACK_PATH",
                 PayloadSanitized = title + "\n" + path.Describe(),
-                Attributes = last.Attributes != null && last.Attributes.TryGetValue(TumLogAttributes.Hostname, out string? host)
-                    ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [TumLogAttributes.Hostname] = host }
-                    : null
+                Attributes = attributes
             }).ConfigureAwait(false);
             _analytics.RecordEvent(sealedPath,
                 [new SigmaMatchResult { RuleId = "attack-path", RuleTitle = title, Level = SigmaRuleLevel.Critical, LogId = sealedPath.LogId, MatchedAtUtc = last.TimestampUtc }]);
