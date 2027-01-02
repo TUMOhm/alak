@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:Msg: )?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} \S+ )?(?:1 )?(?<ts>\d{4}-\d\d-\d\d[T ][\d:.Z]+) (?<host>(?:[\w.-]+ )?Omada[^{}=]{0,40}?|OC\d{3}[\w.-]{0,20}) - - - (?<text>.*)$'
+  pattern: '^(?:<\d+> ?)?(?:Msg: )?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} \S+ +)?(?:1 )?(?<ts>\d{4}-\d\d-\d\d[T ][\d:.Z]+) (?<host>(?:[\w.-]+ )?Omada[^{}=]{0,40}?|OC\d{3}[\w.-]{0,20}) - - - (?<text>.*)$'
 
 mappings:
   keep_unmapped: false

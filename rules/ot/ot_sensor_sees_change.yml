@@ -27,6 +27,15 @@ detection:
             - 'Executable File Transfer'
             - 'Device Sent Plaintext Credentials'
             - 'Device Sent Weak Credentials'
+    claroty_ctd:
+        cef_vendor: 'Claroty'
+        cef_signature_id: 'Alert'
+        cef_name|re: '(?i)\b(?:Configuration|Firmware|Program|Online Edit|Mode Change|Login|Scan)\b'
+    dragos:
+        cef_vendor: 'Dragos'
+        cef_signature_id: 'notification'
+    dragos_test:
+        cef_name|contains: 'Test Message'
     tenable:
         cef_vendor: 'Tenable'
         cef_product:
@@ -39,7 +48,7 @@ detection:
         suser|startswith: 'Tenable'
     tenable_key:
         msg|re: '(?i)^New (?:API key|user) .* created\b'
-    condition: nozomi or claroty or (tenable and ((tenable_change and not tenable_itself) or tenable_key))
+    condition: nozomi or claroty or claroty_ctd or (dragos and not dragos_test) or (tenable and ((tenable_change and not tenable_itself) or tenable_key))
 
 falsepositives:
     - Planned maintenance of the devices

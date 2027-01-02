@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<189>Jan  2 10:00:04 sw-3: %STKUNIT0-M:CP %IFMGR-5-OSTATE_DN: Changed interface state to down: Te 0/4
+<189>Jan  2 10:00:05 sw-3: %STKUNIT0-M:CP %IFMGR-5-OSTATE_DN: Changed interface state to down: Te 0/5
+<189>Jan  2 10:00:06 sw-3: %STKUNIT0-M:CP %IFMGR-5-OSTATE_DN: Changed interface state to down: Te 0/6

@@ -24,6 +24,7 @@ detection:
             - 'a10'
             - 'aviatrix'
             - 'draytek'
+            - 'avaya'
             - 'phoenix_contact'
             - 'westermo'
             - 'brocade'

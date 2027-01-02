@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:\d{4}-\d\d-\d\d_[\d:.]+ |(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)(?<app>maid|usermod|ECS-load|ECS-save|Webinterface)(?:\[\d+\])?:? (?<text>(?:User ''(?<user>[^'']*)'' performed a configuration change|change user ''|Configuration |Logout |[A-Z][A-Z0-9_]+ set to ).*)$'
+  pattern: '^(?:\d{4}-\d\d-\d\d_[\d:.]+ (?<app>usermod)|(?:\d{4}-\d\d-\d\d_[\d:.]+ |(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)(?<app>maid|ECS-load|ECS-save|Webinterface))(?:\[\d+\])?:? (?<text>(?:User ''(?<user>[^'']*)'' performed a configuration change|change user ''|Configuration |Logout |[A-Z][A-Z0-9_]+ set to ).*)$'
 
 mappings:
   keep_unmapped: false

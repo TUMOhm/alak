@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - '%SEC_LOGIN-5-LOGIN_SUCCESS'
+    - '-5-LOGIN_SUCCESS: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%SEC_LOGIN-5-LOGIN_SUCCESS: +Login Success \[user: *(?<user>.*)\] \[Source: *(?<src>[0-9a-fA-F:.]+)\](?: \[localport: *(?<dpt>\d+)\])?(?: at [\d:.]+[^\[\]]*)?$'
+  pattern: '^(?:<\d+>)?[^%"=]*%SEC_LOGIN(?:-\w+)?-5-LOGIN_SUCCESS: +Login Success +\[user: *(?<user>.*)\] +\[Source: *(?<src>[0-9a-fA-F:.]+)\](?: +\[localport: *(?<dpt>\d+)\])?(?: +at [\d:.]+[^\[\]]*)?$'
 
 mappings:
   keep_unmapped: false

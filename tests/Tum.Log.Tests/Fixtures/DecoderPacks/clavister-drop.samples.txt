@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>[2027-01-02 10:00:04] EFW: RULE: prio=4 id=06000051 rev=1 event=ruleset_drop_packet action=drop rule=Default_Rule recvif=If3 srcip=192.168.1.4 destip=198.51.100.4 ipproto=TCP ipdatalen=32 srcport=43344 destport=445
+<134>[2027-01-02 10:00:05] EFW: RULE: prio=4 id=06000051 rev=1 event=ruleset_drop_packet action=drop rule=Default_Rule recvif=If3 srcip=192.168.1.5 destip=198.51.100.4 ipproto=TCP ipdatalen=32 srcport=43345 destport=445
+<134>[2027-01-02 10:00:06] EFW: RULE: prio=4 id=06000051 rev=1 event=ruleset_drop_packet action=drop rule=Default_Rule recvif=If3 srcip=192.168.1.6 destip=198.51.100.4 ipproto=TCP ipdatalen=32 srcport=43346 destport=445

@@ -44,6 +44,9 @@ detection:
     clearpass:
         cef_product: 'ClearPass'
         cef_name: 'Failed Authentications'
+    fortinac:
+        cef_vendor: 'Bradford Networks'
+        cef_name: 'Security Risk Host'
     radius:
         PayloadSanitized|re: '(?:Auth: (?:\(\d+\) )?|\(\d+\) +)(?:Login incorrect|Invalid user)'
     meraki:
@@ -84,6 +87,7 @@ detection:
             - 'authentication failed on port '
             - 'Authentication failed for Network Login '
             - 'AP-STA-POSSIBLE-PSK-MISMATCH'
+            - '%DOT11-5-EAP_FAILED: '
             - 'Station not allowed to authenticate'
             - 'RADIUS Authentication Request dropped :'
             - ' not present in ['
@@ -97,7 +101,7 @@ detection:
         logsource.product:
             - 'mosquitto'
             - 'nut'
-    condition: message_broker or ise or radius or meraki or ruckus or wlc or unknown_device or ise_portal or clearpass or h3c or mikrotik_vpn
+    condition: message_broker or ise or radius or meraki or ruckus or wlc or unknown_device or ise_portal or clearpass or fortinac or h3c or mikrotik_vpn
 
 falsepositives:
     - A telephone with an old password

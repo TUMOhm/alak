@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>DefensePro: 02-01-2027 10:00:01 INFO Configuration Auditing manage syslog destinations create 198.51.100.7 -f "Local Use 0", ACTION: Create by user public via SNMP source IP 203.0.113.9

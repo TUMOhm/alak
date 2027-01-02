@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: avaya-vpn-login
+version: "1.0.0"
+vendor: Avaya
+name: Avaya VPN Gateway Sign-in
+description: Decodes accepted sign-ins on Avaya VPN Gateway.
+priority: 31
+format: avaya-vpn-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: avaya
+  service: vpn
+  category: authentication
+
+match:
+  literals:
+    - 'SSL VPN LoginSucceeded '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?SSL(?:\[\d+\])?: \w+ SSL VPN (?<why>LoginSucceeded) Vpn="[^"]*" SrcIp="(?<src>[0-9a-fA-F:.]+)"(?: Method="(?<how>[^"]*)")? User="(?<user>.*?)"(?: (?:Groups|Error|Reason|TunIP)=.*)?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    method: how
+    client_address: src

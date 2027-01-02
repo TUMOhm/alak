@@ -20,11 +20,13 @@ logsource:
 match:
   literals:
     - ':User  logged in'
+    - 'User has succesfully logged in'
+    - 'User has successfully logged in'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:[A-Z][A-Z0-9_]+): \w+\.c\(\d+\) \d+ %% (?:[A-Z]+ )?CLI:(?<src>[0-9a-fA-F:.]+|[\w.-]+):(?<user>[^:]*):User +logged in'
+  pattern: '^(?:[A-Z][A-Z0-9_]+): \w+\.c\(\d+\) \d+ %% (?:[A-Z]+ )?(?:CLI:(?<src>[0-9a-fA-F:.]+|[\w.-]+):(?<user>[^:]*):User +logged in|\[CLI:(?<user>[^:]*):(?<src>[0-9a-fA-F:.]+)\] User has success?fully logged in)'
 
 mappings:
   keep_unmapped: false

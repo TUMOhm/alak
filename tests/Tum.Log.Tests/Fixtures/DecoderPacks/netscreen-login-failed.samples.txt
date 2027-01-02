@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<164>fw-2: NetScreen device_id=fw-2  [Root]system-warning-00518: Login attempt to system by admin netscreen via Telnet from 203.0.113.9:37314 has failed (2027-01-02 10:00:01)
+<164>fw-2: NetScreen device_id=fw-2  [Root]system-warning-00518: Login attempt to system by admin somchai via SSH from 192.168.1.4:37314 has failed (2027-01-02 10:00:01)

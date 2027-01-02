@@ -15,7 +15,9 @@ logsource:
 detection:
     selection:
         EventName: 'DNS.DENIED'
-        dns_request: 'zone transfer'
+        dns_request:
+            - 'zone transfer'
+            - 'axfr'
     powerdns:
         PayloadSanitized|re: 'AXFR(?:-out)? .{1,200}(?:denied|refused|has no permission)'
     condition: selection or powerdns

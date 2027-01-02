@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mcafee-sidewinder-traffic
+version: "1.0.0"
+vendor: McAfee
+name: McAfee Firewall Enterprise Traffic
+description: Decodes the sessions of McAfee Firewall Enterprise (Sidewinder).
+priority: 40
+format: mcafee-sidewinder-traffic
+event_name: FIREWALL.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: mcafee
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'type=t_nettraffic,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} )?(?:[\w.-]+ )*(?:auditd(?:\[\d+\])?: )?date="[^"]*",fac=\w+,area=\w+, ?type=(?<type>t_nettraffic),pri=(?<lvl>\w+),.*?(?:hostname=(?<host>[^,]*),)?(?:.*?category=(?<cat>\w+),)?(?:event="(?<name>[^"]*)",)?.*?(?:srcip|attackip)=(?<src>[0-9a-fA-F:.]+)(?:, ?(?:srcport|attackport)=(?<spt>\d+))?.*?(?:, ?dstip=(?<dst>[0-9a-fA-F:.]+)(?:, ?dstport=(?<dpt>\d+))?|$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  hostname: host
+  attributes:
+    event_type: name
+    client_address: src

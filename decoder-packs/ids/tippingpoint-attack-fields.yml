@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tippingpoint-attack-fields
+version: "1.0.0"
+vendor: Trend Micro
+name: TippingPoint Filter Match (Fields)
+description: Decodes the older field form of the filter matches of TippingPoint intrusion prevention devices.
+priority: 40
+format: tippingpoint-attack-fields
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: tippingpoint
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - '-0001-0001-0001-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\s*(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?<host>\S+) )?\d+\s+(?<risk>\d)\s+[0-9a-f-]{36}\s+[0-9a-f-]{36}\s+(?<name>\d+: .*?)\s+\d+\s+(?<proto>\w+)\s+(?<src>[\d.]+)\s+(?<spt>\d+)\s+(?<dst>[\d.]+)\s+(?<dpt>\d+)\s'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  attributes:
+    attack_name: name
+    finding_severity: risk
+    client_address: src
