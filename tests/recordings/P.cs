@@ -37,6 +37,7 @@ IEnumerable<string> Xml(string f) => Regex.Matches(File.ReadAllText(f), "<Event[
 IEnumerable<string> Split(string raw) { raw = raw.TrimStart('\uFEFF', ' ', '\r', '\n');
   if (raw.Contains("<Event ") || raw.Contains("<Event>")) return Regex.Matches(raw, "<Event[ >].*?</Event>", RegexOptions.Singleline).Select(m => m.Value);
   if (Regex.IsMatch(raw, @"^\d\d/\d\d/\d{4} \d\d:\d\d:\d\d[^\n]*\r?\nLogName=")) return Regex.Split(raw, @"(?m)^(?=\d\d/\d\d/\d{4} \d\d:\d\d:\d\d)").Where(s => s.Length > 5);
+  if (raw[..Math.Min(raw.Length, 300)].Contains("admonEventType=")) return Regex.Split(raw, @"(?m)^(?=\d\d/\d\d/\d{4} \d\d:\d\d:\d\d)").Where(s => s.Length > 5);
   if (raw.StartsWith('[') || raw.StartsWith("{")) try { using var d = JsonDocument.Parse(raw); var e = d.RootElement; foreach (var n in new[] { "Records", "records", "items", "value", "events" }) if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty(n, out var q) && q.ValueKind == JsonValueKind.Array) { e = q; break; }
     return (e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(y => y.GetRawText()) : new[] { e.GetRawText() }).ToList(); } catch (JsonException) { }
   return raw.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Trim().Length > 0); }
@@ -69,7 +70,7 @@ switch (args[1]) {
   // det <rules> real <index.json> <i/n> : each downloaded recording by itself
   case "real": { using var ix = JsonDocument.Parse(File.ReadAllText(args[2])); string dir = Path.GetDirectoryName(Path.GetFullPath(args[2])); var (si, sn) = (int.Parse(args[3].Split('/')[0]), int.Parse(args[3].Split('/')[1])); int k = 0;
     foreach (var x in ix.RootElement.EnumerateArray()) { if (x[0].ValueKind == JsonValueKind.Null || k++ % sn != si) continue; string raw; try { raw = File.ReadAllText(dir + "/" + x[0].GetString()); } catch (IOException) { continue; }
-      var ev = Split(raw).Take(1500).ToList(); eng = New(); int dec = 0; string un = null; var r = new List<(TumLogEntry, double, List<SigmaMatchResult>)>(); var by = new SortedDictionary<string, int>();
+      var ev = Split(raw).Take(int.Parse(Environment.GetEnvironmentVariable("CAP") ?? "1500")).ToList(); eng = New(); int dec = 0; string un = null; var r = new List<(TumLogEntry, double, List<SigmaMatchResult>)>(); var by = new SortedDictionary<string, int>();
       foreach (var l in ev) { var d = pipe.Decode(""); try { d = pipe.Decode(l); } catch (Exception e) { Console.WriteLine("CRASH " + e.GetType().Name + " " + x[2].GetString()); continue; }
         string n = d.AppliedDecoders.Count > 0 ? string.Join("+", d.AppliedDecoders) : "none"; by[n] = by.GetValueOrDefault(n) + 1; if (d.AppliedDecoders.Count > 0 && n != "GenericJsonDecoder") dec++; else un ??= l; r.Add(Eval(d.ToTumLogEntry(null))); }
       string P(string s) => s.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
