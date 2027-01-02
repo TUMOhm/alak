@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\w{3} +\d+ [\d:]+ |\d+: [\d:.]+Z )?(?:[\w.-]+ )?DLP - INCADD incident_id=.*? incident_status="(?<st>[^"]*)" matched_policies_by_severity="(?<sev>[A-Za-z]+):(?<name>[^"]*)" .*? inspected_document="(?<file>[^"]*)" source="(?<user>[^"]*)" source_ip="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])" .*? destination="(?<to>[^"]*)" destination_ip="(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])\"'
+  pattern: '^(?:<\d+>)?(?:[\w:.+-]+ +)*DLP - INCADD incident_id=.*? incident_status="(?<st>[^"]*)" matched_policies_by_severity="(?<sev>[A-Za-z]+):(?<name>[^"]*)" .*? inspected_document="(?<file>[^"]*)" source="(?<user>[^"]*)" source_ip="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])" .*? destination="(?<to>[^"]*)" destination_ip="(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])\"'
 
 mappings:
   keep_unmapped: false

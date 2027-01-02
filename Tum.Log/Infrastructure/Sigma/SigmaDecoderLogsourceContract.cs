@@ -21,7 +21,6 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "tine20",
             "seraphic",
             "3proxy",
-            "cpanel",
             "suhosin",
             "dynatrace",
             "vormetric",
