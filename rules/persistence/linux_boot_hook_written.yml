@@ -46,12 +46,13 @@ detection:
             - '/etc/update-motd.d/'
             - '/etc/NetworkManager/dispatcher.d/'
             - '/etc/ssh/sshrc'
+            - '/etc/pam.d/'
             - '/.ssh/rc'
             - '/etc/profile.d/'
             - '/etc/bash.bashrc'
             - '/etc/bashrc'
         CommandLine|re:
-            - '(?:>>?\s*|\btee\s+(?:-a\s+)?)[''\"]?(?:/etc/(?:rc\.d/)?rc\.local|/etc/update-motd\.d/|/etc/NetworkManager/dispatcher\.d/|/etc/ssh/sshrc|\S*/\.ssh/rc\b)'
+            - '(?:>>?\s*|\btee\s+(?:-a\s+)?)[''\"]?(?:/etc/(?:rc\.d/)?rc\.local|/etc/update-motd\.d/|/etc/NetworkManager/dispatcher\.d/|/etc/ssh/sshrc|/etc/pam\.d/|\S*/\.ssh/rc\b)'
     alias:
         # Another program in place of the one that the user types, and with it the password.
         CommandLine|contains: 'alias '

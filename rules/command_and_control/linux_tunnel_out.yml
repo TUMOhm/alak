@@ -47,6 +47,7 @@ detection:
         CommandLine|contains:
             - 'ngrok'
             - 'frpc'
+            - 'frps'
             - 'cloudflared'
             - 'bore '
             - 'serveo.net'
@@ -62,7 +63,7 @@ detection:
             - 'gost '
         CommandLine|re:
             - '\bngrok\S*\s+(?:tcp|http|tls|start)\b'
-            - '\bfrpc\S*\s+-c\s'
+            - '\bfrp[cs]\S*\s+-c\s'
             - '\bcloudflared\s+(?:\S+\s+)*--url\b'
             - '\bnohup\s+\S*cloudflared\s'
             - '\bbore\s+local\s'

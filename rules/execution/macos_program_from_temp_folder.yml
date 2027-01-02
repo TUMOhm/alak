@@ -17,7 +17,7 @@ detection:
         logsource.product: 'macos'
         logsource.category: 'process_creation'
     program:
-        Image|re: '^/(?:private/)?(?:tmp|var/tmp)/[^/]+$'
+        Image|re: '^/(?:private/)?(?:tmp|var/tmp)/(?:[^/]+|(?:[^/]+/){0,3}[^/]+\.app/Contents/MacOS/[^/]+)$'
     usual:
         Image|re: '(?i)(?:\.sh|install|setup|node|python|homebrew|brew|go-build|cc-?test|conftest)[^/]*$'
     condition: mac and program and not usual

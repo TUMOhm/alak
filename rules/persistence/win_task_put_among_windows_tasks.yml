@@ -29,7 +29,12 @@ detection:
         CommandLine|re: '(?i)[/-]tn\s+"?\\?Microsoft\\Windows\\'
     program:
         CommandLine|re: '(?i)[/-]tr\s+\S{0,4}(?:cmd\S{0,6}\s+/c\s+\S{0,3})?[a-z]:\\(?:ProgramData|Users)\\'
-    condition: event and folder and program
+    renamed:
+        # a program of Windows by name, in a folder where Windows does not keep it
+        CommandLine|re: '(?i)[/-]tr\s+\S{0,3}[a-z]:\\(?:[^\\"]+\\)*(?:dllhost|svchost|rundll32|taskhostw?|conhost|lsass|services|csrss|winlogon|spoolsv|explorer|RuntimeBroker|SearchIndexer|smss)\.exe'
+    filter_windows:
+        CommandLine|re: '(?i)[/-]tr\s+\S{0,3}(?:[a-z]:\\windows|%(?:windir|systemroot)%)\\(?:(?:System32|SysWOW64)\\)?(?:dllhost|svchost|rundll32|taskhostw?|conhost|lsass|services|csrss|winlogon|spoolsv|explorer|RuntimeBroker|SearchIndexer|smss)\.exe'
+    condition: event and folder and (program or (renamed and not filter_windows))
 
 falsepositives:
     - None known in ordinary work

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden File In A Folder Of The Linux System
+id: e0bb8815-a3b2-5220-8994-1d83b87c7510
+status: stable
+description: A file whose name starts with a dot was made in the folder of the programs or libraries of Linux, in the shared memory or in a hidden folder below /var/tmp. Rootkits and miners keep their parts there.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+    - attack.t1014
+logsource:
+    product: tumlog
+detection:
+    fim:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_RENAMED'
+        RequestPath|re: '^(?:/usr(?:/local)?)?/(?:s?bin|lib(?:64|32)?)/\.[^/]+|^/dev/shm/\.[^/]+|^/var/tmp/\.[^/]+/[^/]+$'
+    audit:
+        EventName: 'FILE.PATH'
+        nametype: 'CREATE'
+        TargetFilename|re: '^(?:/usr(?:/local)?)?/(?:s?bin|lib(?:64|32)?)/\.[^/]+|^/dev/shm/\.[^/]+|^/var/tmp/\.[^/]+/[^/]+$'
+    sysmon:
+        EventName: 'FILE.CREATE'
+        TargetFilename|re: '^(?:/usr(?:/local)?)?/(?:s?bin|lib(?:64|32)?)/\.[^/]+|^/dev/shm/\.[^/]+|^/var/tmp/\.[^/]+/[^/]+$'
+    # Packages keep the numbers of their builds and the check values of their libraries this way.
+    usual_fim:
+        RequestPath|re: '/\.build-id(?:/|$)|\.hmac$|^/dev/shm/\.org\.chromium\.|/\.dpkg|/\.#'
+    usual_audit:
+        TargetFilename|re: '/\.build-id(?:/|$)|\.hmac$|^/dev/shm/\.org\.chromium\.|/\.dpkg|/\.#'
+    condition: (fim and not usual_fim) or ((audit or sysmon) and not usual_audit)
+falsepositives:
+    - A program that keeps its lock in the shared memory
