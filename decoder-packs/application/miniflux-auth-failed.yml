@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: miniflux-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Miniflux
 name: Miniflux Sign-in Failed
 description: Decodes refused sign-ins on Miniflux.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?client_ip=(?<src>[0-9a-fA-F:.]+) (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?username=(?<user>\S+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: |miniflux +\| )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?client_ip=(?<src>[0-9a-fA-F:.]+)(?: (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?username=(?<user>\S+))?'
 
 mappings:
   keep_unmapped: false

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: exim-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Exim
 name: Exim Sign-in Failed
 description: Decodes refused sign-ins in the main and reject log of Exim.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:\d{4}-\d\d-\d\d [\d:.]+ )?(?:\[\d+\] )?(?<method>\S+) authenticator failed for (?:H=)?(?:[^\s(\[]+ )?(?:\([^)]*\) )?\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?(?: I=\S+)?(?: Ci=\d+)?: (?<why>5\d\d [^(]*)(?:\(set_id=(?<user>[^)]*)\))?'
+  pattern: '^(?:\d{4}-\d\d-\d\d [\d:.]+ )?(?:\S+ exim\[\d+\]: )?(?:\[\d+\] )?(?<method>\S+) authenticator failed for (?:H=)?(?:[^\s(\[]+ )?(?:\([^)]*\) )?\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?(?: I=\S+)?(?: Ci=\d+)?: (?<why>5\d\d [^(]*)(?:\(set_id=(?<user>[^)]*)\))?'
 
 mappings:
   keep_unmapped: false

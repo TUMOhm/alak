@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nsd-transfer-refused
+version: "1.0.0"
+vendor: NLnet Labs
+name: NSD Zone Transfer Refused
+description: Decodes zone transfers that the name server NSD refused.
+priority: 31
+format: nsd-transfer-refused
+event_name: DNS.DENIED
+category: AuditTrail
+
+logsource:
+  product: nsd
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - ' refused, no acl matches'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[\d. :-]+\] )?nsd(?:\[\d+\])?: info: (?<kind>[ai]xfr) for (?:zone )?(?<zone>\S+) from (?:client )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) refused, no acl matches\.?\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    query_type: kind
+    query: zone
+    audit_action: kind

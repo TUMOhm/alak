@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mongodb-text-auth-failed
+version: "1.0.0"
+vendor: MongoDB
+name: MongoDB Sign-in Failed In Text Log
+description: Decodes refused sign-ins in the text log that MongoDB wrote before version 4.4.
+priority: 31
+format: mongodb-text-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: mongodb
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '] Failed to authenticate '
+    - 'authentication failed for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[\d-]+T[\d:.]+[+-]\d{4} (?:\w +ACCESS +)?\[conn\d+\] (?:Failed to authenticate (?<user>.*)@[\w$-]+ with mechanism (?<method>[\w-]+): (?<why>.*)|SASL (?<method>[\w-]+) authentication failed for (?<user>.*) on [\w$-]+ from client (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+ ; (?<why>.*))\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    auth_method: method
+    client_address: src

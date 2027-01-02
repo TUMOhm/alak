@@ -18,6 +18,27 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "monit",
+            "lighttpd",
+            "openappsec",
+            "vsftpd",
+            "pureftpd",
+            "proftpd",
+            "nsd",
+            "fail2ban",
+            "configserver",
+            "uwimap",
+            "cyrus",
+            "courier",
+            "assp",
+            "amavis",
+            "sshesame",
+            "znc",
+            "stirlingpdf",
+            "sabnzbd",
+            "mumble",
+            "guacamole",
+            "froxlor",
             "fortiedr",
             "menlo",
             "sublime",
@@ -308,6 +329,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "guard",
             "account",
             "offense",
             "leak",

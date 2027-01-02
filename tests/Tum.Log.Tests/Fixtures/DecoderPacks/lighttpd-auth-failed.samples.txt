@@ -1,0 +1,5 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31 10:00:00: (mod_auth.c.525) password doesn't match for /intern username: malee, IP: 192.0.2.6
+2026-12-31 10:00:00: (mod_auth.c.791) digest: auth failed for malee : wrong password, IP: 192.0.2.6
+Dec 31 10:00:00 web1 lighttpd[764]: (mod_auth.c.853) password doesn't match for / username: malee IP: 192.0.2.6
+2026-12-31 10:00:00: (http_auth.c.877) get_password failed, IP: 192.0.2.6

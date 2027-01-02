@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: drupal-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Drupal
 name: Drupal Sign-in Failed
 description: Decodes refused sign-ins that Drupal writes to the system log.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?https?://[^|]*\|\d{9,11}\|(?<type>[^|]*)\|(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\|.*\|\d+\|[^|]*\|(?<why>Login attempt failed) (?:for|from) (?<user>[^|]*?)\.?$'
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?https?://[^|]*\|\d{9,11}\|(?<type>[^|]*)\|(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\|.*\|\d+\|[^|]*\|(?<why>Login attempt failed) (?:for|from) (?<user>[^|]*?)\.?(?:\|.*)?$'
 
 mappings:
   keep_unmapped: false

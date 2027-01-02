@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kerio-connect-user-refused
+version: "1.0.0"
+vendor: Kerio
+name: Kerio Connect User Refused
+description: Decodes refused sign-ins that Kerio Connect writes with the name of the user.
+priority: 31
+format: kerio-connect-user-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: kerio
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '. Attempt from IP address '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[[\w/]+ [\d:]+\] \w+: (?<why>User|Invalid password for user) (?<user>.*?)(?: doesn''t exist)?\. Attempt from IP address (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: uw-imap-signin-failed
+version: "1.0.0"
+vendor: University of Washington
+name: UW IMAP Sign-in Failed
+description: Decodes refused sign-ins in the log of UW IMAP.
+priority: 31
+format: uw-imap-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: uwimap
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ': Login failed user='
+    - ': Login excessive login failures user='
+    - ': Login disabled user='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:imapd|ipop[23]d|imaps|pop3s)(?:\[\d+\])?: Login (?<why>failed|excessive login failures|disabled) user=(?<user>.*) auth=.* host=[^\s\[]* ?\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

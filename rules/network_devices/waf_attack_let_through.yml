@@ -21,11 +21,15 @@ detection:
             - '949111'
             - '959100'
             - '959101'
+    openappsec:
+        logsource.product: 'openappsec'
+        EventName: 'WAF.DETECT'
+        finding_severity|re: '(?i)^(?:high|critical)$'
     # Rules of the OWASP rule set that read the answer of the server: an error of the database.
     error_in_answer:
         EventName: 'WAF.DETECT'
         rule_id|startswith: '951'
-    condition: only_reported or error_in_answer
+    condition: only_reported or openappsec or error_in_answer
 falsepositives:
     - A firewall that is still being tuned
     - An application with badly handled errors

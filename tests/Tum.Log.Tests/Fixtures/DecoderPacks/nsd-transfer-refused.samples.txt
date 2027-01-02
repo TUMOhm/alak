@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[2026-12-31 10:00:00.562] nsd[160800]: info: axfr for example.com. from 192.0.2.66 refused, no acl matches

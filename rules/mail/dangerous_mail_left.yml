@@ -17,8 +17,8 @@ logsource:
 detection:
     event:
         EventName: 'MAIL.FINDING'
-        finding_type|re: '(?i)phishing|malware|malicious|fraud|extortion|social engineering|account takeover'
-        device_action|re: '(?i)^(?:not remediated|would remediate|remediation failed|failed|post remediation failed)'
+        finding_type|re: '(?i)phishing|malware|malicious|infected|banned|fraud|extortion|social engineering|account takeover'
+        device_action|re: '(?i)^(?:not remediated|would remediate|remediation failed|failed|post remediation failed|passed)$'
     condition: event
 
 falsepositives:

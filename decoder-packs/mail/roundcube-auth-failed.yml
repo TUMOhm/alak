@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: roundcube-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Roundcube
 name: Roundcube Sign-in Failed
 description: Decodes refused sign-ins to the webmail Roundcube.
@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\[\d\d-\w{3}-\d{4} [\d:]+ [+-]\d{4}\]: )?(?:roundcube: )?(?:<\w+> )?(?<why>IMAP Error: Login failed|FAILED login|Failed login) for (?<user>\S+) (?:from \S+ )?from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?:\. AUTHENTICATE .*|(?: \([^)]*\))? in session \w+ \(error: \d+\))?$'
+  pattern: '^(?:<\d+>)?(?:\[\d\d-\w{3}-\d{4} [\d:]+ [+-]\d{4}\]: )?(?:roundcube: )?(?:<\w+> )?(?<why>IMAP Error: Login failed|FAILED login|Failed login) for (?<user>\S+) (?:(?:from|against) \S+ )?from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?:\([^)]*\))?(?:\. AUTHENTICATE .*|(?: \([^)]*\))? in session \w+ \(error: \d+\))?$'
 
 mappings:
   keep_unmapped: false

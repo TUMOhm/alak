@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pam-service-auth-failed
+version: "1.0.0"
+vendor: Linux PAM
+name: Server Program Refused By PAM
+description: Decodes sign-ins that PAM refused to a server program such as an FTP or mail server, with the address of the client.
+priority: 31
+format: pam-service-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' authentication failure; logname='
+  condition: any
+  exclude_literals:
+    - 'sshd'
+    - 'sudo'
+    - 'su:'
+
+parse:
+  primitive: regex
+  pattern: '^(?:@[0-9a-f]+ )?(?<svc>[\w.-]+?)(?:\(pam_unix\))?(?:\[\d+\])?: (?:\(pam_unix\) |pam_unix(?:\([\w.:-]*\))?: )?authentication failure; logname=\S* uid=\d+ euid=\d+ tty=\S* ruser=(?<ruser>.*) rhost=(?:::ffff:)?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?: +user=(?<user>\S*))?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    service_name: svc
+    remote_user: ruser
+    client_address: src
