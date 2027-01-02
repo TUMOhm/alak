@@ -151,6 +151,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "powervault",
             "proofpoint",
             "kerio",
+            "riverbed",
             "vectra",
             "thinkst",
             "guardicore",

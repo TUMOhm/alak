@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 09:10:11 adc-1 a10logd: [audit log]<134> Partition: shared,  [admin] cli: [222:192.0.2.9:22222] show version

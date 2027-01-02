@@ -19,7 +19,7 @@ correlation:
         - dns_query
     timespan: 1m
     condition:
-        gte: 30
+        gte: 100
     generate: false
 
 falsepositives:

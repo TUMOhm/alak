@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: a10-command
+version: "1.0.0"
+vendor: A10
+name: A10 ACOS Command
+description: Decodes the commands that people type on an A10 load balancer.
+priority: 31
+format: a10-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: a10
+  service: audit
+  category: network
+
+match:
+  literals:
+    - '] cli: ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]+ )?(?:(?<host>[\w.-]+) )?a10logd(?:\[\d+\])?: \[audit log\]<\d+> (?:Partition: [\w-]+, +)?\[(?<user>[^\]]+)\] cli: \[\d+:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+\] (?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    command: cmd
+    client_address: src

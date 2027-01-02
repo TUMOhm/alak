@@ -20,13 +20,19 @@ logsource:
 detection:
     nozomi:
         cef_vendor: 'Nozomi Networks'
-        cef_signature_id|re: '^SIGN:(?:PROGRAM|FIRMWARE|CONFIGURATION-CHANGE|DEV-STATE|CPE:CHANGE|NETWORK-SCAN|MULTIPLE-UNSUCCESSFUL|PASSWORD:WEAK|CLEARTEXT-PASSWORD)'
+        cef_signature_id|re: '^SIGN:(?:PROGRAM|FIRMWARE|CONFIGURATION-CHANGE|DEV-STATE|CPE:CHANGE|ILLEGAL-PARAMETERS|NETWORK-SCAN|MULTIPLE-UNSUCCESSFUL|PASSWORD:WEAK|CLEARTEXT-PASSWORD)|^VI:NEW-FUNC-CODE'
     claroty:
         cef_vendor: 'Claroty'
         event_type:
             - 'Executable File Transfer'
             - 'Device Sent Plaintext Credentials'
             - 'Device Sent Weak Credentials'
+    cyberx:
+        cef_vendor: 'CyberX'
+        cef_name|re: '(?i)\b(?:spoofing|flooding|scan detected|firmware|program(?:ming)?|unauthorized|illegal|password guessing|excessive login|mode change|configuration change)\b'
+    cyberx:
+        cef_vendor: 'CyberX'
+        cef_name|re: '(?i)\b(?:spoofing|flooding|scan detected|firmware|program(?:ming)?|unauthorized|illegal|password guessing|excessive login|new (?:activity|asset)|mode change|configuration change)\b'
     claroty_ctd:
         cef_vendor: 'Claroty'
         cef_signature_id: 'Alert'
@@ -51,7 +57,7 @@ detection:
     more_radiflow:
         cef_vendor: 'radiflow'
         PayloadSanitized|re: '(?i)\bcat=''?Cyber'
-    condition: (nozomi or claroty or claroty_ctd or (dragos and not dragos_test) or (tenable and ((tenable_change and not tenable_itself) or tenable_key))) or (more_radiflow or nozomi or claroty or (tenable and ((tenable_change and not tenable_itself) or tenable_key)))
+    condition: cyberx or (nozomi or claroty or claroty_ctd or (dragos and not dragos_test) or (tenable and ((tenable_change and not tenable_itself) or tenable_key))) or (more_radiflow or nozomi or claroty or (tenable and ((tenable_change and not tenable_itself) or tenable_key)))
 
 falsepositives:
     - Planned maintenance of the devices

@@ -31,7 +31,12 @@ detection:
         EventName: 'DLP.INCIDENT'
         logsource.product: 'seraphic'
         finding_title|re: '(?i)^dlpViolation$'
-    condition: pasted or (incident and (grave or found) and not closed) or browser
+    snort:
+        logsource.product:
+            - 'snort'
+            - 'suricata'
+        alert_category: 'Sensitive Data was Transmitted Across the Network'
+    condition: pasted or snort or (incident and (grave or found) and not closed) or browser
 
 falsepositives:
     - Work with customers' data by employees who do not know the rules
