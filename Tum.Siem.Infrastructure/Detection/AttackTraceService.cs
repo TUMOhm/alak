@@ -14,11 +14,11 @@ using Tum.Trust.Security.Infrastructure.Sigma;
 namespace Tum.Siem.Infrastructure.Detection;
 
 /// <summary>One step of a traced way. <paramref name="Rule"/> is null for a sign-in, which shows how somebody moved.</summary>
-/// <param name="Likely">Joined by an address, or by a name that the logs write differently; otherwise the log itself names the computer or the account.</param>
+/// <param name="Likely">Joined by an address, by a name that the logs write differently, or through somebody else on the same computer; otherwise the log itself names the computer or the account.</param>
 /// <param name="Via">The clue that led here, such as <c>user somchai</c>.</param>
 public sealed record AttackTraceStep(DateTimeOffset AtUtc, string LogId, string EventName, string? Rule, string? Level, string? Computer, string? User, string? FromIp, string? ToIp, bool Likely, string Via);
 
-/// <param name="Shared">Addresses that too many people or computers use to follow them.</param>
+/// <param name="Shared">Addresses and computers that too many people use to follow everybody there.</param>
 /// <param name="Incomplete">Not every event of the time was read, or more clues were left: the way may be longer.</param>
 public sealed record AttackTrace(string LogId, DateTimeOffset FromUtc, DateTimeOffset ToUtc, IReadOnlyList<string> Computers, IReadOnlyList<AttackTraceStep> Steps, IReadOnlyList<string> Shared, int EventsRead, bool Incomplete);
 
@@ -90,6 +90,7 @@ public sealed class AttackTraceService
         var steps = new Dictionary<string, AttackTraceStep>(StringComparer.Ordinal);
         var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var names = new Dictionary<string, string>(StringComparer.Ordinal);   // a person, and how the first log wrote the name
+        var weak = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // clues that are themselves only likely
         var shared = new List<string>();
         bool incomplete = false;
         var told = await OnOnePathAsync(start, from, to, ledger, clock, cancellationToken).ConfigureAwait(false);
@@ -117,10 +118,11 @@ public sealed class AttackTraceService
                 var owners = those.Where(ByAgent).Select(e => Host(e)!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (owners.Count == 1)
                 {
-                    Follow(new Clue("computer", owners[0]));
+                    Follow(new Clue("computer", owners[0]), true);
                 }
             }
 
+            var seen = new List<(TumLogEntry Entry, SigmaMatchResult? Sign, Clue Via)>();
             // In order of time, so that the counting rules see what they saw then.
             foreach (TumLogEntry entry in events.OrderBy(e => e.TimestampUtc))
             {
@@ -146,19 +148,35 @@ public sealed class AttackTraceService
                     continue;
                 }
 
+                seen.Add((entry, sign, via.Value));
+            }
+
+            // A server that many people use does not join them with each other.
+            var busy = seen.Where(s => s.Via.Kind == "computer").GroupBy(s => s.Via)
+                .Where(g => g.Select(s => AttackPathTracker.PersonOf(s.Entry)).OfType<string>().Distinct().Count() > AttackPathTracker.MaxSharers).Select(g => g.Key).ToHashSet();
+            shared.AddRange(busy.Select(c => c.Name));
+            foreach (var (entry, sign, via) in seen)
+            {
+                string? person = AttackPathTracker.PersonOf(entry);
+                bool other = via.Kind == "computer" && person != null && !known.Contains(new Clue("user", person).ToString());
+                if (other && busy.Contains(via) && entry.LogId != logId)
+                {
+                    continue;
+                }
+
                 if (steps.Count >= MaxSteps)
                 {
                     incomplete = true;
                     break;
                 }
 
+                bool likely = via.Kind == "address" || weak.Contains(via.ToString()) || (via.Kind == "user" && !Is(AttackPathTracker.UserOf(entry), names[via.Name]));
                 steps[entry.LogId] = new AttackTraceStep(entry.TimestampUtc, entry.LogId, entry.EventName, sign?.RuleTitle, sign?.Level.ToString(),
-                    Host(entry), AttackPathTracker.UserOf(entry), AttackPathTracker.Address(entry.ClientIp), To(entry),
-                    via.Value.Kind == "address" || (via.Value.Kind == "user" && !Is(AttackPathTracker.UserOf(entry), names[via.Value.Name])), via.Value.ToString());
+                    Host(entry), AttackPathTracker.UserOf(entry), AttackPathTracker.Address(entry.ClientIp), To(entry), likely, via.ToString());
                 Name(entry);
                 foreach (Clue clue in CluesOf(entry))
                 {
-                    Follow(clue);
+                    Follow(clue, likely || (other && clue.Kind != "computer"));
                 }
             }
         }
@@ -178,7 +196,7 @@ public sealed class AttackTraceService
             }
         }
 
-        void Follow(Clue clue)
+        void Follow(Clue clue, bool likely)
         {
             if (known.Contains(clue.ToString()))
             {
@@ -193,6 +211,10 @@ public sealed class AttackTraceService
 
             known.Add(clue.ToString());
             next.Add(clue);
+            if (likely)
+            {
+                weak.Add(clue.ToString());
+            }
         }
     }
 

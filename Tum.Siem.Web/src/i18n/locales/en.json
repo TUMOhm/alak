@@ -475,7 +475,7 @@
   "attackTraceSignIn": "Signed in",
   "attackTraceShared": "Not followed, because many people share it:",
   "attackTraceIncomplete": "There were more events than could be read, so the way may be longer.",
-  "attackTraceLimits": "Confirmed: the log names the computer or the account. Likely: joined by the IP address, or by a name that is written differently. Computers that send no log are missing here.",
+  "attackTraceLimits": "Confirmed: the log names the computer or the account. Likely: joined by the IP address, by a name that is written differently, or through somebody else on the same computer. Computers that send no log are missing here.",
   "liveAttackFeedClusterConsecutiveIdenticalEvents": "Cluster consecutive identical events",
   "liveAttackFeedCluster": "Cluster",
   "liveAttackFeedAll": "All",

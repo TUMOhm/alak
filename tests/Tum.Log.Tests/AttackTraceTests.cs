@@ -134,6 +134,32 @@ public class AttackTraceTests
     }
 
     [Fact]
+    public async Task A_Server_That_Many_People_Use_Does_Not_Join_Them()
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            Add(i, "BAD", "db1", "person" + i);
+            Add(10 + i, "BAD", "pc" + i, "person" + i);
+        }
+
+        var trace = await Trace("log-4");   // person2 on db1
+
+        Assert.Equal(["db1", "pc2"], trace!.Computers);
+        Assert.Equal(["db1"], trace.Shared);
+        Assert.All(trace.Steps, s => Assert.False(s.Likely));
+    }
+
+    [Fact]
+    public async Task What_Somebody_Else_On_The_Same_Computer_Did_Elsewhere_Is_Only_Likely()
+    {
+        string first = Add(0, "BAD", "srv1", "somchai");
+        Add(1, "BAD", "srv1", "backup7");
+        Add(2, "BAD", "srv2", "backup7");
+
+        Assert.Equal([false, false, true], (await Trace(first))!.Steps.Select(s => s.Likely));
+    }
+
+    [Fact]
     public async Task Repeats_Are_One_Step_And_An_Unknown_Event_Is_None()
     {
         for (int i = 0; i < 50; i++)
