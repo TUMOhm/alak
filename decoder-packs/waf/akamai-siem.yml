@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: akamai-siem
+version: "1.0.0"
+vendor: Akamai
+name: Akamai Security Event
+description: Decodes what the web filter of Akamai saw or stopped. The names of the rules stay in base64, as Akamai sends them.
+priority: 30
+format: akamai-siem
+event_name: WAF.DETECT
+category: SecurityThreat
+
+logsource:
+  product: akamai
+  service: siem
+  category: waf
+
+match:
+  literals:
+    - '"attackData"'
+    - '"akamai_siem"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: attackData.clientIP
+  http_method: httpMessage.method
+  request_path: httpMessage.path
+  attributes:
+    rule_actions: attackData.ruleActions
+    rule_tags: attackData.ruleTags
+    site: httpMessage.host

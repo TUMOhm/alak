@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<133>Jan  2 09:10:11 sh-1 cli[20411]: [cli.NOTICE]: user admin: Executing command: show version

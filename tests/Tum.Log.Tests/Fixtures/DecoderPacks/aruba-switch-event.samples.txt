@@ -3,3 +3,4 @@
 <46> Dec 31 10:09:03 192.0.2.9 00076 ports:  port 12 is now on-line
 <12>Dec 31 10:09:03 192.0.2.9 00328 FFI: AM1: port 3-Excessive jabbering/fragments. See Help
 <14>Dec 31 07:29:09 192.0.2.9 00435 ports: port F12 is Blocked by STP
+<12> Jan  2 09:10:11 192.0.2.1 00062 sys:  'Operator cold reboot from TELNET session.'

@@ -25,6 +25,10 @@ detection:
             - 'FW.CONNECTION'
     large:
         bytes_sent|re: '^(?:[5-9]\d\d|\d{4,})$'
+    large_total:
+        BytesSent|re: '^\d{7,}$'
+    large_fortigate:
+        sentbyte|re: '^\d{7,}$'
     inside:
         DestinationIp|cidr:
             - '10.0.0.0/8'
@@ -37,6 +41,6 @@ detection:
             - 'fc00::/7'
             - 'fe80::/10'
             - '::1/128'
-    condition: flow and large and not inside
+    condition: flow and 1 of large* and not inside
 falsepositives:
     - Long tests of a line, where the firewall adds up many small pings

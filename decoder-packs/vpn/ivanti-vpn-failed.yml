@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^PulseSecure:+ (?:- - - )?[\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - Login failed.*? Reason: (?<why>.*)'
+  pattern: '^(?:<\d+>)?(?:PulseSecure|Juniper):+ (?:- - - )?[\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - Login failed.*? Reason: (?<why>.*)'
 
 # No message on purpose: the rules read the whole line.
 mappings:

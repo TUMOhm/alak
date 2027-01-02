@@ -2,3 +2,4 @@
 <26>Jan  2 10:01:01 sl1 arbor: TMS Mitigation 'Alert 1001 192.0.2.20 UDP' started at 2027-01-02 10:00:30 UTC, leader sl1
 <26>Jan  2 10:01:02 sl1 arbor: Host Detection alert #1001, start 2027-01-02 10:00:00 UTC, stop 2027-01-02 10:09:00 UTC ended
 <30>Jan  2 10:01:03 sl1 arbor: BGP down for router r1, leader sl1 since 2027-01-02 10:00:30 UTC
+<20>Jan  2 09:10:11 sl-1 pfsp: The anomaly SYN Flood id 89210 status ongoing severity 3 classification Possible Attack impact 2.10 Gbps/3.1 Mpps src 0.0.0.0/0 Unspecified dst 192.0.2.10/32 web

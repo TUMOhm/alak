@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: extreme-exos-command
+version: "1.0.0"
+vendor: Extreme Networks
+name: Extreme EXOS Command
+description: Decodes the commands that people type on an EXOS switch.
+priority: 40
+format: extreme-exos-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: extreme
+  service: exos
+  category: network
+
+match:
+  literals:
+    - ':cli.logRemoteCmd>'
+    - ':cli.logLocalCmd>'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d\d/\d\d/\d{4} [\d:.]+ +|(?:(?:[A-Z][a-z]{2} +\d+ [\d:.]{8,}|\d{4}-\d\d-\d\dT\S+) )?(?:(?<host>[\w.-]+) )??)<\w+:cli\.log(?:Remote|Local)Cmd> *(?:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) \((?<how>\w+)\)|serial) (?<user>[^\s:]+): (?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    command: cmd
+    terminal: how
+    client_address: src

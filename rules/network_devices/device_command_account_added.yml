@@ -25,6 +25,7 @@ detection:
             - '(?i)^(?:user \S+ group administrators|username \S+ group administrators)'
             - '(?i)^set system root-authentication\b'
             - '(?i)(?:^|; ?)(?:username \S+ (?:sshkey|ssh-key|sshkey file|ssh-cert-dn)|ssh user \S+ assign|ssh authorization-type|set system login user \S+ authentication ssh-)'
+            - '(?i)^(?:(?:create|configure) sshd2 (?:user-)?key \S|ssh client user \S+ authorized-key key |public-keys (?:rsa|ecdsa)\b.*\bkey-value\b)'
     old_rule:
         PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
     event:

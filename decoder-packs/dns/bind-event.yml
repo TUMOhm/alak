@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'named: '
+    - ' named['
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^named: (?:\d\d-\w{3}-\d{4} [\d:.]+ )?(?<text>\S{1,120}(?:\s.*)?)$'
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ [\w./-]+ (?:info|notice|warning|err|debug) )?named(?:\[\d+\])?: (?:\d\d-\w{3}-\d{4} [\d:.]+ )?(?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

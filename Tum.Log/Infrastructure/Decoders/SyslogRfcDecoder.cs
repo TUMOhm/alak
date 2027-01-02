@@ -137,6 +137,12 @@ namespace Tum.Log.Infrastructure.Decoders
                     string? sd = NilToNull(m5424.Groups["sd"].Value);
                     string msg = m5424.Groups["msg"].Success ? m5424.Groups["msg"].Value.Trim().TrimStart('\uFEFF') : string.Empty;   // RFC 5424 allows a byte order mark before UTF-8 text
 
+                    // Claroty names its rule with a space ("syslog-Alert-EMC SITE"), which moves every field behind it by one.
+                    if (app is not null && app.StartsWith("syslog-Alert", StringComparison.Ordinal) && msg.StartsWith("- CEF:", StringComparison.Ordinal))
+                    {
+                        msg = msg[2..];
+                    }
+
                     DateTimeOffset? timestampUtc = null;
                     if (tsRaw != "-" && DateTimeOffset.TryParse(
                             tsRaw,

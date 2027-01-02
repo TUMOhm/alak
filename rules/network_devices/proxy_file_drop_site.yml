@@ -62,8 +62,10 @@ detection:
             - 'zeek'
             - 'bind'
             - 'dnsmasq'
+    any_proxy:
+        logsource.category: 'proxy'
     site:
         PayloadSanitized|re: '(?i)\b(?:transfer\.sh|file\.io|gofile\.io|anonfiles\.com|temp\.sh|bashupload\.com|0x0\.st|catbox\.moe|ufile\.io|send\.exploit\.in|dropmefiles\.com|sendspace\.com|tmpfiles\.org|oshi\.at|pixeldrain\.com|mega\.(?:nz|io)|userstorage\.mega\.co\.nz)\b'
-    condition: device and site
+    condition: (device or any_proxy) and site
 falsepositives:
     - People who send a large file to a customer
