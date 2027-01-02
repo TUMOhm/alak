@@ -20,6 +20,8 @@ detection:
             - '4688'
     tool:
         CommandLine|re: '(?i)(?:\bmemprocfs(?:\.exe)?"?|\bpcileech(?:\.exe)?"?)\s.{0,200}-device\s|\b(?:winpmem\w*|dumpit|magnetramcapture|belkasoftramcapturer\w*|ramcapture(?:64)?)\.exe\b'
-    condition: start and tool
+    passwords:
+        CommandLine|re: '(?i)\bwindows\.(?:hashdump|cachedump|lsadump)\b|\s--profile=\S{2,40}\s.{0,80}\b(?:hashdump|cachedump|lsadump)\b'
+    condition: start and (tool or passwords)
 falsepositives:
     - A forensic examination

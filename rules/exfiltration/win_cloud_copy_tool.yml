@@ -20,6 +20,7 @@ detection:
             - '4688'
     command:
         CommandLine|re:
+            - '(?i)\\s3browser-win32\.exe\b'
             - '(?i)\bs5cmd(?:\.exe)?"?\s.{0,200}\b(?:cp|mv|sync)\s.{0,300}\bs3://'
             - '(?i)\b(?:b2|mc|azcopy|gsutil|megacmd|mega-put|s3browser-con|winscp(?:\.com)?)(?:\.exe)?"?\s.{0,120}\b(?:upload[-_]file|sync|cp|copy|put|upload)\b.{0,300}(?:b2://|s3://|https://\S+\.blob\.core|gs://|mega)'
     condition: start and command

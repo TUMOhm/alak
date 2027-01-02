@@ -20,7 +20,7 @@ detection:
         EventID:
             - '1'
             - '4688'
-        Image|re: '(?i)^([a-z]:|\\Device\\HarddiskVolume\d+)\\(Users\\[^\\]+\\(Music|Videos|Pictures|Contacts|Links|Searches|Favorites)\\|Users\\Public\\(?!Desktop\\[^\\]+$)|PerfLogs\\)'
+        Image|re: '(?i)^([a-z]:|\\Device\\HarddiskVolume\d+)\\(Users\\[^\\]+\\(Music|Videos|Pictures|Contacts|Links|Searches|Favorites)\\|Users\\Default\\|Users\\Public\\(?!Desktop\\[^\\]+$)|PerfLogs\\)'
     condition: process
 falsepositives:
     - A portable program that somebody keeps there

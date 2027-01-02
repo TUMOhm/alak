@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Calls Itself OneDrive But Is Not
+id: 266e09c2-c712-5e99-9470-8bc74941ec66
+status: stable
+description: A new service has the name of OneDrive, but its program is not in the folder of OneDrive. Programs that watch or control the computer hide this way.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1543.003
+    - attack.t1036.004
+logsource:
+    product: windows
+    service: system
+detection:
+    event:
+        EventID: '7045'
+        ServiceName|re: '(?i)^One ?Drive'
+        ImagePath|re: '\S'
+    filter_real:
+        ImagePath|re: '(?i)\\Microsoft OneDrive\\|\\Microsoft\\OneDrive\\'
+    condition: event and not filter_real
+falsepositives:
+    - None known

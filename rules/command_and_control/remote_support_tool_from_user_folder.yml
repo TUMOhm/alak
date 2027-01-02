@@ -17,7 +17,7 @@ detection:
         EventID:
             - '1'
             - '4688'
-        Image|re: '(?i)^[A-Z]:\\(Users|Temp|Tmp|ProgramData|Perflogs|Windows\\Temp)\\.*\\(TeamViewer(QS)?|AnyDesk|ScreenConnect[\w.]*|ConnectWise[\w.]*|RustDesk|Supremo|UltraViewer\w*|AteraAgent|Ammyy\w*|AA_v\d\w*|Splashtop\w*|LogMeIn\w*|GoToAssist\w*|QuickAssist|RemotePC\w*|dwagent|dwagsvc|NetSupport|client32|tacticalrmm|meshagent\d*)[\w .()-]{0,40}\.exe$'
+        Image|re: '(?i)^[A-Z]:\\(Users|Temp|Tmp|ProgramData|Perflogs|Windows\\Temp)\\(?:.*\\)?(TeamViewer(QS)?|AnyDesk|ScreenConnect[\w.]*|ConnectWise[\w.]*|RustDesk|Supremo|UltraViewer\w*|AteraAgent|Ammyy\w*|AA_v\d\w*|Splashtop\w*|LogMeIn\w*|GoToAssist\w*|QuickAssist|RemotePC\w*|dwagent|dwagsvc|NetSupport|client32|JWrapper-Remote Access\\[\w. -]{1,60}|tacticalrmm|meshagent\d*)[\w .()-]{0,40}\.exe$'
     condition: process
 falsepositives:
     - Agreed help by a support company
