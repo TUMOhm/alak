@@ -27,7 +27,9 @@ detection:
     # No tool of VMware has an option that spares machines.
     spared:
         CommandLine|re: '(?i)\s--?skip[_-]vms?\b'
-    condition: source and not vendor and ((options and second) or spared)
+    wipes:
+        CommandLine|re: '(?i)/vmfs/.*\s--?/?(?:wipe|allsys|detach)\b|/vmfs/.*\s/(?:wipe|allsys|detach)\b'
+    condition: source and not vendor and ((options and second) or spared or wipes)
 
 falsepositives:
     - None known

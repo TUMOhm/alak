@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: File Made Runnable In The Shell Of ESXi
+title: File Made Runnable Or Started In The Shell Of ESXi
 id: f3f1d9f8-02f3-5d07-9fdd-127004d7144f
 status: stable
-description: Somebody made a file in a temporary folder or on a data store of ESXi runnable. The programs that encrypt virtual machines are started this way.
+description: Somebody made a file in a temporary folder or on a data store of ESXi runnable, or started it. The programs that encrypt virtual machines are started this way.
 level: medium
 tags:
     - attack.execution
@@ -20,7 +20,10 @@ detection:
         logsource.service: 'esxi-shell'
     command:
         CommandLine|re: '(?i)\bchmod\s+(?:-\S+\s+)*(?:[ugoa]*\+[rwxs]*x|[0-7]*[1357][0-7]*)\s+(?:/tmp/|/vmfs/volumes/|/scratch/|/var/tmp/|\./|[\w.-]+\s*$)'
-    condition: source and command
+    # The same program is then started.
+    started:
+        CommandLine|re: '(?i)^\s*(?:\S{1,40}\s*:\s*)?(?:nohup\s+)?\.?/?(?:tmp|scratch|var/tmp|vmfs/volumes/[^/\s]{1,80})/[\w.-]{1,80}(?:\s+[-/]{1,2}\w.*)?$'
+    condition: source and (command or started)
 
 falsepositives:
     - The tool of a hardware maker

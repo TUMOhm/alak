@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made On A Mac
+id: d9fb5848-0703-521d-82f7-7d2457d5241c
+status: stable
+description: A new local account was made on a Mac. Some programs that steal data or control a computer make one to come back with.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: macos
+    service: endpoint-security
+detection:
+    event:
+        EventName: 'MACOS.SECURITY_EVENT'
+        event_number: '141'
+        error_code: '0'
+    condition: event
+falsepositives:
+    - A new member of the staff or the device management

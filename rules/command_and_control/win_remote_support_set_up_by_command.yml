@@ -23,6 +23,8 @@ detection:
             - '(?i)\banydesk\S{0,20}"?\s.{0,160}--(?:set-password|start-with-win|silent)\b'
             - '(?i)\brustdesk\S{0,20}"?\s.{0,60}--(?:password|silent-install)\b'
             - '(?i)\bteamviewer\S{0,20}"?\s.{0,60}\b(?:--passwd|assign\s+--api-token)\b'
+            # its own service, with settings in a folder of the intruder
+            - '(?i)\bsc(?:\.exe)?"?\s+(?:\\\\\S+\s+)?create\s.{0,160}\b(?:anydesk|rustdesk|tacticalrmm|meshagent)(?:\.exe)?"?\s.{0,40}--(?:service|conf-dir)\b'
             - '(?i)\bcmd\b.{0,20}/c\s+"?anydesk(?:\.exe)?"?\s+--(?:install|get-id|start)\b'
     condition: start and command
 falsepositives:

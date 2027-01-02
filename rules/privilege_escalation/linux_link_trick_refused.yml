@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Refused A Link To A File Of Somebody Else
+id: 22ca06f5-449a-5afb-962e-9af77ca25757
+status: stable
+description: The kernel stopped a program that wanted to make or follow a link to a file of somebody else in a folder that all users share. Attacks on programs of root work this way.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: linux
+    service: auditd
+detection:
+    event:
+        EventName:
+            - 'AUDIT.ANOM_LINK'
+            - 'AUDIT.ANOM_CREAT'
+    condition: event
+falsepositives:
+    - A program that puts its files into /tmp in a careless way

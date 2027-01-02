@@ -399,6 +399,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "postgresql",
             "aiservices", "msexchange-management",
             "dockerd",
+            "endpoint-security",
             "antivirus",
             "officescan",
             "virusscan",

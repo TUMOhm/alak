@@ -427,6 +427,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1201"] = ("Password Policy Discovery", ["discovery"]),
             ["T1553.004"] = ("Install Root Certificate", ["defense_evasion"]),
             ["T1564.006"] = ("Run Virtual Instance", ["defense_evasion"]),
+            ["T1548.006"] = ("TCC Manipulation", ["defense_evasion", "privilege_escalation"]),
             ["T1553.003"] = ("SIP and Trust Provider Hijacking", ["defense_evasion"]),
             ["T1557.001"] = ("LLMNR/NBT-NS Poisoning and SMB Relay", ["credential_access", "collection"]),
             ["T1562.003"] = ("Impair Command History Logging", ["defense_evasion"]),

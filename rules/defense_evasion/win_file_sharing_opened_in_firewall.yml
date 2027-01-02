@@ -26,6 +26,7 @@ detection:
         CommandLine|re:
             - '(?i)\bset\s+rule\s+group\s?=\s?"?(?:Network Discovery|File and Printer Sharing)"?\s.{0,40}\benable\s?=\s?yes'
             - '(?i)\b(?:Enable|Set)-NetFirewallRule\b.{0,80}(?:Network Discovery|File and Printer Sharing)'
+            - '(?i)(?:Network Discovery|File and Printer Sharing).{0,40}\|\s{0,3}Enable-NetFirewallRule\b'
     script:
         EventID: '4104'
         ScriptBlockText|contains:
@@ -34,6 +35,7 @@ detection:
         ScriptBlockText|re:
             - '(?i)\bset\s+rule\s+group\s?=\s?"?(?:Network Discovery|File and Printer Sharing)"?\s.{0,40}\benable\s?=\s?yes'
             - '(?i)\b(?:Enable|Set)-NetFirewallRule\b.{0,80}(?:Network Discovery|File and Printer Sharing)'
+            - '(?i)(?:Network Discovery|File and Printer Sharing).{0,40}\|\s{0,3}Enable-NetFirewallRule\b'
     condition: (start and command) or script
 falsepositives:
     - Setting up a file server or a computer without a domain

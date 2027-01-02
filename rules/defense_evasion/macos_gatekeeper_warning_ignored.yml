@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Warning Of macOS About A Program Ignored
+id: 764dd248-cde4-5f2c-896a-f0f95704bd69
+status: stable
+description: The owner of a Mac opened a program although macOS had warned that its maker is unknown. Pages with harmful programs explain step by step how to do this.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1553.001
+    - attack.t1204.002
+logsource:
+    product: macos
+    service: endpoint-security
+detection:
+    event:
+        EventName: 'MACOS.SECURITY_EVENT'
+        event_number: '146'
+    condition: event
+falsepositives:
+    - A program of a small maker that does not sign its programs
