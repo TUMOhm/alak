@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event":{"DateTime":"2026-12-31T10:00:00.000Z","RemoteAddr":"192.0.2.66:60748","Protocol":"SSH","Command":"","CommandOutput":"","Status":"Stateless","Msg":"New SSH attempt","ID":"1974e109","User":"root","Password":"test","Client":"SSH-2.0-Go","Description":"SSH interactive","SourceIp":"192.0.2.66","SourcePort":"60748"},"level":"info","msg":"New Event","status":"Stateless","time":"2026-12-31T10:00:00.000Z"}

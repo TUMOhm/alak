@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"incidentId":"2c902c73","incidentPublicId":"INC-12345","organizationId":"222298dc","name":"Malware Detection","status":"new","severity":"high","riskLevel":"high","riskScore":85.5,"resolution":"unconfirmed","createdTimestamp":"2026-12-31T10:00:00.000Z","updatedTimestamp":"2026-12-31T10:00:00.000Z","categories":["MALWARE"],"sources":["endpoint"]}

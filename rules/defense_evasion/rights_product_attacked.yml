@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Somebody Tried To Remove The Product That Guards Rights
+id: 215cf6ea-0ccd-5999-956a-d9654dadff0d
+status: stable
+description: Admin By Request reports that somebody tampered with it on a computer or tried to remove it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'RIGHTS.EVENT'
+        message_text|re: '(?i)tamper|uninstall.{0,40}(?:attempt|block|fail)|service (?:was )?(?:stopped|killed)'
+    condition: event
+
+falsepositives:
+    - Removal by the administrators

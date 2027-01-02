@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"dst_host":"192.0.2.50","dst_port":23,"local_time":"2026-12-31 10:00:00.328129","local_time_adjusted":"2026-12-31 10:00:00.328163","logdata":{"PASSWORD":"admin","USERNAME":"admin"},"logtype":6001,"node_id":"opencanary-1","src_host":"192.0.2.66","src_port":41230,"utc_time":"2026-12-31 03:00:00.328156"}

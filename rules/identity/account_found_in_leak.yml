@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Of An Employee Found In A Leak
+id: 094dbcf9-7623-5098-958d-e93f3e5d9080
+status: stable
+description: A watch service found an account of the company with its password in a data leak, or the browser saw a leaked password typed again.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    leak:
+        EventName: 'ACCOUNT.LEAKED'
+    done:
+        alert_status|re: '(?i)^resolved'
+    typed:
+        EventName: 'BROWSER.FINDING'
+        finding_title|re: '(?i)compromised credential'
+    condition: (leak and not done) or typed
+
+falsepositives:
+    - Old leaks whose passwords were changed long ago

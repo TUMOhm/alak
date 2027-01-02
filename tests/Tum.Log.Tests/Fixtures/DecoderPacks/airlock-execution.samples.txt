@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"checkpoint":"662bbf75","type":1,"username":"EXAMPLE\\malee","hostname":"PC7","netdomain":"EXAMPLE","filename":"C:\\Users\\malee\\Downloads\\a.exe","ppolicy":"Office","policyname":"Windows","policyver":"v485","commandline":"a.exe /s","publisher":"Not signed","pprocess":"explorer.exe","sha256":"a3f7","datetime":"2026-12-31T10:00:00.000Z"}

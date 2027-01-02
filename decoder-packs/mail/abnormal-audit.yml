@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: abnormal-audit
+version: "1.0.0"
+vendor: Abnormal Security
+name: Abnormal Security Audit
+description: Decodes what administrators do in Abnormal Security.
+priority: 30
+format: abnormal-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: abnormal
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"actionDetails"'
+    - '"tenantName"'
+  condition: all
+  exclude_literals:
+    - '"login"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: user.email
+  client_ip: sourceIp
+  attributes:
+    audit_action: action
+    target: actionDetails.requestUrl
+    target_type: category
+    result: status

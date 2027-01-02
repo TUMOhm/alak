@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: digital-guardian-incident
+version: "1.0.0"
+vendor: Fortra
+name: Digital Guardian Incident
+description: Decodes incidents of Digital Guardian about data that leaves the company.
+priority: 30
+format: digital-guardian-incident
+event_name: DLP.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: digitalguardian
+  service: dlp
+  category: audit
+
+match:
+  literals:
+    - '"dg_tenant"'
+    - '"inc_sev"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    finding_title: dg_name
+    finding_severity: inc_sev
+    alert_status: inc_state
+    finding_description: dg_description

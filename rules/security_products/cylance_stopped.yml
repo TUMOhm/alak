@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: CylancePROTECT Found Malware Or Stopped An Attack
+id: 17251c85-c4b6-5c97-9517-d57d8810fc22
+status: stable
+description: CylancePROTECT found or put away a dangerous file, or stopped a trick with the memory of a program or a script.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'CYLANCE.EVENT'
+    file:
+        event_type: 'Threat'
+        device_action|re: '(?i)^(?:unsafe|quarantined)$'
+    running:
+        audit_action: 'threat_found'
+        finding_text|re: '(?i)Is Running: true'
+    trick:
+        event_type: 'ExploitAttempt'
+    condition: event and ((file and not running) or trick)
+
+falsepositives:
+    - Programs that are wrongly rated

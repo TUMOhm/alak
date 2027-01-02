@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Dangerous Mail Still Lies In A Mailbox
+id: c09ed451-33e4-55df-83ee-0da437235ec6
+status: stable
+description: The mail protection rated a mail as phishing, malware or fraud and did not take it out of the mailbox. The reader can still open it.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1566
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.FINDING'
+        finding_type|re: '(?i)phishing|malware|malicious|fraud|extortion|social engineering|account takeover'
+        device_action|re: '(?i)^(?:not remediated|would remediate|remediation failed|failed|post remediation failed)'
+    condition: event
+
+falsepositives:
+    - The product only watches and another one takes the mails out

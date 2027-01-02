@@ -5,7 +5,7 @@
 title: Endpoint Or Cloud Detection Reports A Grave Attack
 id: 99c81b49-07ed-5fca-8e97-8d158f609366
 status: stable
-description: Palo Alto Cortex XDR, Cybereason, Trellix EDR, HarfangLab or Wiz reports an attack of high or critical weight that it did not stop.
+description: Palo Alto Cortex XDR, Cybereason, Trellix EDR, HarfangLab, FortiEDR, Symantec, Sysdig, THOR, Upwind, WithSecure or Wiz reports an attack of high or critical weight that it did not stop.
 level: critical
 tags:
     - attack.execution
@@ -17,12 +17,22 @@ logsource:
 detection:
     event:
         EventName: 'ENDPOINT.ALERT'
+    grave:
         finding_severity|re: '(?i)^(?:high|critical|s[45])$'
+    symantec:
+        logsource.product: 'symantec'
+        finding_severity|re: '^[456]$'
+    sysdig:
+        logsource.product: 'sysdig'
+        finding_severity|re: '^[0-3]$'
+    thor:
+        logsource.product: 'thor'
+        finding_severity: 'Alert'
     stopped:
         device_action|re: '(?i)prevented|blocked|quarantined|terminated'
     closed:
-        alert_status|re: '(?i)resolved|closed|remediated|rejected|false_positive'
-    condition: event and not stopped and not closed
+        alert_status|re: '(?i)resolved|clos|remediated|rejected|false_positive'
+    condition: event and (grave or symantec or sysdig or thor) and not stopped and not closed
 
 falsepositives:
     - A penetration test

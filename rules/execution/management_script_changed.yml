@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script For All Managed Devices Made Or Changed
+id: 6975e0b0-cc9e-5fa0-96f4-d0445a0a4c42
+status: stable
+description: In the server that manages the company's devices somebody made or changed a script or an extension that runs on them with full rights. Attackers who hold the server use this to reach every device at once.
+level: low
+tags:
+    - attack.execution
+    - attack.t1072
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PRODUCT.ADMIN'
+        audit_action|re: '(?i)creat|updat|add|edit'
+        target_type|re: '(?i)script|computer extension attribute|^package$'
+    condition: event
+
+falsepositives:
+    - Everyday work of the device team

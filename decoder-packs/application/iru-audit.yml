@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iru-audit
+version: "1.0.0"
+vendor: Iru
+name: Iru Audit
+description: Decodes what administrators change in Iru (Kandji), the management of Apple devices.
+priority: 30
+format: iru-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: iru
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"target_component"'
+    - '"occurred_at"'
+    - '"actor_type"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: admin.email
+  attributes:
+    audit_action: action
+    target_type: target_type
+    target: new_state.name

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Loosened In A Security Console
+id: e3711a6b-3ac1-5f57-913d-2988e3057226
+status: stable
+description: In the console of a security product somebody deleted a policy, a detection rule, a mail route or a connection, or made an exception that hides findings.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PRODUCT.ADMIN'
+    gone:
+        audit_action|re: '(?i)delet|remov|disabl|destroy'
+    guard_type:
+        target_type|re: '(?i)polic|rule|detection|route|connector|integration|sensor|playbook|workflow|firewall|blocklist'
+    guard_action:
+        audit_action|re: '(?i)polic|rule|detection|route|connector|integration|sensor|playbook|blocklist'
+    made:
+        audit_action|re: '(?i)creat|add|enabl|insert'
+    exception_type:
+        target_type|re: '(?i)triage|exclu|whitelist|allow.?list|safe.?list|exception|suppress|snooze'
+    exception_action:
+        audit_action|re: '(?i)triage|exclu|whitelist|allow.?list|safe.?list|exception|suppress|snooze'
+    log:
+        target_type|re: '(?i)siem|syslog|idp|sso|saml|mfa'
+    condition: event and ((gone and (guard_type or guard_action)) or (made and (exception_type or exception_action))) and not log
+
+falsepositives:
+    - Upkeep of the policies

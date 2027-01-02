@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Local Administrator On A Guarded Computer
+id: a85f9890-f986-50fd-9d40-282c7b804938
+status: stable
+description: Admin By Request reports that an account was put among the local administrators of a computer, although rights should only be given for a short time.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'RIGHTS.EVENT'
+        message_text|re: '(?i)added to (?:the )?(?:local )?admin'
+    condition: event
+
+falsepositives:
+    - Work of the help desk

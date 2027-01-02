@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Protection Sees An Account In Foreign Hands
+id: 093b2b38-c8d6-5acc-964d-6c31069ead99
+status: stable
+description: A product that watches mailboxes and sign-ins opened a case because an account behaves as if somebody else uses it.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'ACCOUNT.CASE'
+        finding_type|re: '(?i)takeover|compromis'
+        finding_severity|re: '(?i)^(?:high|critical)$'
+    closed:
+        alert_status|re: '(?i)not an attack|resolved|closed|acknowledged'
+    condition: event and not closed
+
+falsepositives:
+    - A journey or a new telephone

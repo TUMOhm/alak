@@ -29,9 +29,13 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
+    opencanary:
+        # Numbers below 2000 are notes of the program itself, such as its start.
+        logsource.product: 'opencanary'
+        finding_title|re: '^1\d{3}$'
     trial:
         audit_action: 'incident_test'
-    condition: event and named and not own and not nobody and not trial
+    condition: event and named and not own and not nobody and not trial and not opencanary
 
 falsepositives:
     - A scanner of your own or an employee who is curious

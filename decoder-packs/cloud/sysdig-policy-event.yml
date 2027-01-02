@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sysdig-policy-event
+version: "1.0.0"
+vendor: Sysdig
+name: Sysdig Secure Policy Event
+description: Decodes events of the policies of Sysdig Secure, rule, weight, container, command and user.
+priority: 30
+format: sysdig-policy-event
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: sysdig
+  service: secure
+  category: edr
+
+match:
+  literals:
+    - '"ruleName"'
+    - '"originator"'
+    - '"machineId"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: "content.fields.user.name"
+  hostname: "labels.host.hostName"
+  attributes:
+    finding_title: content.ruleName
+    finding_severity: severity
+    finding_type: name
+    finding_description: content.output
+    process_command: "content.fields.proc.cmdline"
+    container: "content.fields.container.name"

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vectra-audit
+version: "1.0.0"
+vendor: Vectra AI
+name: Vectra Audit
+description: Decodes what people do in the console of Vectra.
+priority: 30
+format: vectra-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: vectra
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_object"'
+    - '"event_action"'
+    - '"result_status"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: username
+  client_ip: source_ip
+  attributes:
+    audit_action: event_action
+    target_type: event_object
+    message_text: message
+    result: result_status
+    role: user_role

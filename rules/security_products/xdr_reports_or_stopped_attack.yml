@@ -5,7 +5,7 @@
 title: Endpoint Or Cloud Detection Reports An Attack
 id: 4c95240f-f76f-5893-9156-2ccca7ad6224
 status: stable
-description: Palo Alto Cortex XDR, Cybereason, Trellix EDR, HarfangLab or Wiz reports an attack of medium weight, or a grave one that it stopped.
+description: Palo Alto Cortex XDR, Cybereason, Trellix EDR, HarfangLab, FortiEDR, Symantec, Sysdig, Tanium, THOR, Upwind, WithSecure or Wiz reports an attack of medium weight, or a grave one that it stopped.
 level: medium
 tags:
     - attack.execution
@@ -19,13 +19,25 @@ detection:
         EventName: 'ENDPOINT.ALERT'
     medium:
         finding_severity|re: '(?i)^(?:medium|s[23])$'
+    symantec:
+        logsource.product: 'symantec'
+        finding_severity|re: '^[3]$'
+    sysdig:
+        logsource.product: 'sysdig'
+        finding_severity|re: '^[45]$'
+    thor:
+        logsource.product: 'thor'
+        finding_severity: 'Warning'
+    tanium:
+        # Threat Response gives no weight; a match of one of its signals is always worth a look.
+        logsource.product: 'tanium'
     grave:
         finding_severity|re: '(?i)^(?:high|critical|s[45])$'
     stopped:
         device_action|re: '(?i)prevented|blocked|quarantined|terminated'
     closed:
-        alert_status|re: '(?i)resolved|closed|remediated|rejected|false_positive'
-    condition: event and (medium or (grave and stopped)) and not closed
+        alert_status|re: '(?i)resolved|clos|remediated|rejected|false_positive'
+    condition: event and (medium or symantec or sysdig or thor or tanium or (grave and stopped)) and not closed
 
 falsepositives:
     - Administration programs

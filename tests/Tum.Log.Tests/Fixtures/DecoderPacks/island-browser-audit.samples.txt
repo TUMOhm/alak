@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"0554e3ab","createdDate":"2026-12-31T10:00:00.000Z","tenantId":"example","userId":"u1","deviceId":"d1","clientEventId":"e1","userName":"Malee","email":"malee@example.com","type":"Navigation","verdict":"Allowed","verdictReason":"Navigation allowed by policy","timestamp":"2026-12-31T10:00:00.000Z","processedDate":"2026-12-31T10:00:00.000Z","topLevelUrl":"https://example.com","publicIp":"192.0.2.6","ruleName":"All sites"}
