@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloud Check Of Microsoft Defender Switched Off By Command
+id: 2127e5e6-9a88-58c9-a4d2-27a3b2731cdf
+status: stable
+description: A command told Microsoft Defender not to ask its cloud service, not to send samples, not to stop unwanted programs, or not to show its warnings. Ransomware groups do this together with the other switches.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains: 'Windows Defender'
+        CommandLine|re:
+            - '(?i)"?(?:SpynetReporting|SubmitSamplesConsent|MpEnablePus)"?\s.{0,60}/d\s+"?(?:0x)?0+"?(?:\s|$)'
+            - '(?i)"?DisableEnhancedNotifications"?\s.{0,60}/d\s+"?(?:0x)?0*1"?(?:\s|$)'
+    condition: start and command
+falsepositives:
+    - Scripts that remove telemetry from a computer

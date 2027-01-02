@@ -25,7 +25,7 @@ detection:
             - '\Winlogon\LegalNoticeText'
             - '\Winlogon\LegalNoticeCaption'
     words:
-        Details|re: '(?i)(?:\b(?:been|was|were|are)\s+(?:\w+\s+)?(?:encrypted|stolen|locked|hacked)|\bdecrypt|\bbitcoin|\bransom|@(?:onionmail|proton|protonmail|tutanota|tuta|cock|airmail|keemail|mailfence)\b|\.onion\b|\btox id\b|verschl.sselt|chiffr.s|暗号化|ถูกเข้ารหัส)'
+        Details|re: '(?i)(?:\b(?:been|was|were|are)\s+(?:\w+\s+)?(?:encrypted|stolen|locked|hacked)|\bnetwork\s+is\s+encrypted|\bdecrypt|\bbitcoin|\bransom|@(?:onionmail|proton|protonmail|tutanota|tuta|cock|airmail|keemail|mailfence)\b|\.onion\b|\btox id\b|verschl.sselt|chiffr.s|暗号化|ถูกเข้ารหัส)'
     condition: event and key and words
 falsepositives:
     - None known

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sandbox Of An AI Agent Refused The Way To Cloud Keys
+id: d2892604-aeee-53f7-9fa0-0a0c8c8078e5
+status: stable
+description: The sandbox around an AI agent stopped a program that asked the metadata address of the cloud, where the keys of the server lie. The agent was told to do so, or runs code from others.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1552.005
+logsource:
+    product: tumlog
+detection:
+    sandbox:
+        metadata.product.name|contains: 'OpenShell'
+    address:
+        PayloadSanitized|contains:
+            - '169.254.169.254'
+            - '169.254.170.2'
+            - '100.100.100.200'
+            - 'metadata.google.internal'
+    refused:
+        disposition: 'Blocked'
+    refused_id:
+        disposition_id: '2'
+    condition: sandbox and address and (refused or refused_id)
+falsepositives:
+    - A library that looks where it runs

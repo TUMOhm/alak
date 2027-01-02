@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Or Database Service Stopped
+id: 297ae317-937c-5b5b-aace-eef345dd06e8
+status: stable
+description: A service for backups, databases or mail has stopped. One alone is ordinary; several within minutes come before files are encrypted.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+logsource:
+    product: windows
+    service: system
+detection:
+    event:
+        EventID:
+            - '7036'
+        provider: 'Service Control Manager'
+    state:
+        param2|re: '(?i)^(stopped|beendet|.*arr.t.*|detenido|arrestato|.*停止.*|.*หยุด.*|.*중지.*)$'
+    name:
+        param1|re: '(?i)(veeam|backup exec|acronis|commvault|arcserve|veritas|netbackup|\bbackup\b|sql server|sqlserver|mysql|postgresql|mariadb|oracle\w*service|microsoft exchange|quickbooks|yoobackup|yooit|sharepoint|memtas|mepocs|sophos|defwatch|ccevtmgr|ccsetmgr|savroam|rtvscan|windows defender|microsoft defender)'
+    # starts and ends many times a day by itself
+    filter_ordinary:
+        param1|contains:
+            - 'Block Level Backup Engine'
+            - 'Network Inspection'
+            - 'Update'
+    condition: event and state and name and not filter_ordinary
+falsepositives:
+    - Updates and restarts

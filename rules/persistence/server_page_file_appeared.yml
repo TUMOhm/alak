@@ -18,7 +18,7 @@ detection:
         EventName:
             - 'FIM.FILE_CREATED'
             - 'FIM.FILE_RENAMED'
-        RequestPath|re: '(?i)[/\x5c](?:wwwroot|inetpub|htdocs|webapps|www|public_html)[/\x5c](?:[^/\x5c]*[/\x5c])*[^/\x5c]*\.(?:aspx?|ashx|asmx|asax|jspx?|cfm|war)$'
+        RequestPath|re: '(?i)[/\x5c](?:wwwroot|inetpub|htdocs|webapps|www|public_html|vmware-vsphere-ui|vsphere-ui|vmware-sso)[/\x5c](?:[^/\x5c]*[/\x5c])*[^/\x5c]*\.(?:aspx?|ashx|asmx|asax|jspx?|cfm|war)$'
     condition: event
 falsepositives:
     - A new release of a web application
