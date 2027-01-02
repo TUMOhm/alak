@@ -1,0 +1,3 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Jan  2 11:29:57 isi1-1 audit_protocol[7449]: S-1-5-21-1-2-3-1000|1|192.0.2.9|OPEN|SUCCESS|1180086|FILE|CREATED|/ifs/data/file.docx
+<14>Jan  2 11:29:57 isi1-1 audit_protocol[7449]: S-1-5-21-1-2-3-1000|1|192.0.2.9|RENAME|SUCCESS|FILE|4302|/ifs/data/a.docx|/ifs/data/b.docx

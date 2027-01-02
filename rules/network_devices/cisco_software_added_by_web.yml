@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Software Put On A Cisco Device Through Its Web Page
+id: 45cadb63-797f-512a-8544-84c6be4246ca
+status: stable
+description: The web page of a Cisco IOS XE device put a file on it or ran a command as a program. CVE-2023-20198 and CVE-2023-20273 leave this record; an update by the web page does too.
+level: high
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.persistence
+    - attack.t1190
+    - attack.t1505
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '%WEBUI-6-INSTALL_OPERATION_INFO'
+    added:
+        PayloadSanitized|contains: 'Install Operation: ADD'
+    condition: event and added
+
+falsepositives:
+    - An update that an administrator loads through the web page

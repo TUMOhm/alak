@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<134>1 2026-12-31T10:00:00Z srv7 vee-fs 20643922 CGP2602E [CGP@21513 sev="ERROR" msg="Reject access" cat="\[ALARM\]" pol="Oracle" uinfo="malee,uid=43047 (User Not Authenticated)" sproc="/usr/bin/cp" act="read_file" gp="/data" filePath="/users.dbf" key="K1" denyStr="DENIED" showStr="Code (1M)"]

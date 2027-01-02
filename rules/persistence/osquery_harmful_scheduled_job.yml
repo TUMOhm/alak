@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Harmful Scheduled Job Seen By osquery
+id: 01d11288-8d4f-52e5-9ab2-75a7389ed6cd
+status: stable
+description: osquery found a new scheduled job that loads a program from the net and runs it, opens a shell to outside or takes its commands from a name server.
+level: critical
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.003
+logsource:
+    product: tumlog
+detection:
+    os:
+        logsource.product: 'osquery'
+    add:
+        result_action: 'added'
+    c:
+        columns.command|re: '(?i)\b(?:curl|wget)\b.{0,300}(?:\|\s*(?:ba|z|da)?sh\b|;\s*(?:chmod|ba?sh|sh)\b)|\b(?:nc|ncat|netcat)\b.{0,80}\s-[a-z]*e\b|/dev/tcp/|\$\((?:dig|host|nslookup)\b|\bbase64\s+(?:-d|--decode)\b.{0,80}\|\s*(?:ba|z|da)?sh\b'
+    condition: os and add and c
+falsepositives:
+    - None known

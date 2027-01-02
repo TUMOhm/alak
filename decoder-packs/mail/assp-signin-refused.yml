@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: assp-signin-refused
+version: "1.0.0"
+vendor: ASSP
+name: ASSP Blocks An Address
+description: Decodes addresses that the mail filter ASSP blocks after refused sign-ins.
+priority: 31
+format: assp-signin-refused
+event_name: GUARD.BAN
+category: AuditTrail
+
+logsource:
+  product: assp
+  service: guard
+  category: audit
+
+match:
+  literals:
+    - ' max sender authentication errors ('
+    - ' - too much AUTH errors ('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\w{3}-\d\d-\d\d [\d:]+ (?:m1-\S+ )?(?:\[[\w-]+\] )*(?:Blocking )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?:- )?(?<why>max sender authentication errors|too much AUTH errors)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why

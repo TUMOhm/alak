@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Overwritten Before Deletion Or Disk Formatted
+id: 91b68cf0-b4dd-4901-b07a-a9af2c0c9ba3
+status: stable
+description: A command overwrites a file so that nobody can restore it, or formats a disk. Administrators do this with secrets and with new disks; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1561.001
+    - attack.defense_evasion
+    - attack.t1070.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'shred '
+            - 'mkfs'
+            - 'wipefs '
+            - 'badblocks '
+            - 'srm '
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:shred|srm)\s+\S'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?mkfs(?:\.\w+)?\s[^\n;|&]*/dev/'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?wipefs\s[^\n;|&]*-\w*[af]'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?badblocks\s[^\n;|&]*-\w*w'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - Administrators who add a disk or throw a secret away

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 10:00:00 gc1 centra: New audit log entry reported by the Guardicore Security Suite;;Username: somchai;IP Address: 192.0.2.1;;Title: Authentication success;;Description: User somchai authenticated successfully

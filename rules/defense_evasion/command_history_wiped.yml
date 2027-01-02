@@ -26,6 +26,12 @@ detection:
             - '\Terminal Server Client\Default'
             - '\Terminal Server Client\Servers'
             - '\Session Manager\AppCompatCache'
+    file_deleted:
+        EventID:
+            - '23'
+            - '26'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith: '\ConsoleHost_history.txt'
     filter_explorer:
         Image:
             - 'C:\Windows\explorer.exe'
@@ -42,6 +48,6 @@ detection:
         PayloadSanitized|re: '(?i)(\breg(\.exe)?"?\s+delete|Remove-Item(Property)?|Clear-Item(Property)?)\s.{0,200}(Explorer\\(RunMRU|TypedPaths|UserAssist|RecentDocs)|Terminal Server Client\\|AppCompatCache)'
     command_history:
         PayloadSanitized|re: '(?i)((\bdel|erase|\brm|Remove-Item|Clear-Content|Out-Null\s*>)\s.{0,200}(ConsoleHost_history|HistorySavePath)|HistorySaveStyle\s+[''"]?SaveNothing)'
-    condition: (registry and not filter_explorer) or (source and (command_registry or command_history))
+    condition: file_deleted or (registry and not filter_explorer) or (source and (command_registry or command_history))
 falsepositives:
     - Cleaning programs, and scripts that prepare a shared computer

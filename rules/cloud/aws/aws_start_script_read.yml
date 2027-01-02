@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Script Of An AWS Machine Read
+id: 986162d1-8aba-5b9b-8b39-6c99b06f6ae9
+status: stable
+description: The start script of a machine was read. Such scripts often hold passwords. aws_many_start_scripts_read_correlation counts this.
+level: low
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1552.005
+    - attack.t1580
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"DescribeInstanceAttribute"'
+    u:
+        PayloadSanitized|contains: '"userData"'
+    robots:
+        userAgent|contains:
+            - 'cloudformation.amazonaws.com'
+            - 'Terraform'
+            - 'terraform'
+            - 'config.amazonaws.com'
+            - 'backup.amazonaws.com'
+            - 'trustedadvisor.amazonaws.com'
+            - 'AWS Internal'
+            - 'HashiCorp'
+    condition: aws and s and u and not robots
+falsepositives:
+    - An administrator looks at one machine

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Program With A False Ending Started
+id: 3c9dc32b-56d1-54ba-89c5-56ae2429b5d5
+status: stable
+description: Java started an archive that says it is something else, such as a database or a picture.
+level: high
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1036.008
+    - attack.t1059
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '-jar'
+        CommandLine|re:
+            - '(?i)\bjavaw?(?:\.exe)?"?\s.{0,120}-jar\s{1,3}"?[^"\s]{1,200}\.(?:db|dat|tmp|txt|log|png|jpe?g|gif|bin|ini|cfg|pdf|zip|docx?)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '-jar'
+        ScriptBlockText|re:
+            - '(?i)\bjavaw?(?:\.exe)?"?\s.{0,120}-jar\s{1,3}"?[^"\s]{1,200}\.(?:db|dat|tmp|txt|log|png|jpe?g|gif|bin|ini|cfg|pdf|zip|docx?)\b'
+    condition: (start and command) or script
+falsepositives:
+    - None known

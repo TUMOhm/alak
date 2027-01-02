@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ransom Note Put Into A Google Cloud Bucket
+id: c78829a7-24f8-500b-b9d6-7410abbc096a
+status: stable
+description: A file whose name is that of a ransom note was written to a storage bucket.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    m:
+        protoPayload.methodName: 'storage.objects.create'
+    n:
+        protoPayload.resourceName|re: '(?i)/objects/(?:.*/)?[^/]*(?:how[ _-]?to[ _-]?(?:recover|decrypt|restore)|(?:recover|restore|decrypt)[ _-]?(?:your[ _-]?)?(?:my[ _-]?)?files?|files?[ _-]?(?:encrypted|recovery)|ransom[ _-]?note|your[ _-]?files)[^/]*\.(?:txt|html?|hta|md)$'
+    condition: gcp and m and n
+falsepositives:
+    - None known

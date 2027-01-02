@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<14>Jan  2 10:03:01 balance1 System: Changes applied
+Jan  2 10:03:02	WAN: WAN connected (192.0.2.30)
+<14>Jan  2 10:03:03 balance1 SpeedFusion: branch-2 (Branch 2, sn:) disconnected from HQ

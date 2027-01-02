@@ -15,7 +15,7 @@ namespace Tum.Log.Infrastructure.Decoders
 {
     /// <summary>
     /// Windows events as a Splunk forwarder writes them without <c>renderXml</c>: the local time, then "LogName=", "EventCode="
-    /// and so on, and after "Message=" the English text of the Event Viewer. The labels of that text become the field names of
+    /// and so on, and after "Message=" the English text of the Event Viewer (a refused sign-in may be German). The labels of that text become the field names of
     /// the event's XML, and <see cref="WindowsEventXmlDecoder"/> does the rest.
     /// </summary>
     public sealed class WindowsEventTextDecoder : ILogDecoder
@@ -83,6 +83,35 @@ namespace Tum.Log.Infrastructure.Decoders
             ["7045 Service Account"] = "AccountName",
         };
 
+        /// <summary>The labels of a refused sign-in (4625) on a German Windows, as people published it. Other languages and the
+        /// other German events are not known: a label from memory that is wrong would silently lose its field.</summary>
+        private static readonly Dictionary<string, string> GermanLabels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Antragsteller"] = "Subject",
+            ["Konto, für das die Anmeldung fehlgeschlagen ist"] = "Account For Which Logon Failed",
+            ["Sicherheits-ID"] = "Security ID",
+            ["Kontoname"] = "Account Name",
+            ["Kontodomäne"] = "Account Domain",
+            ["Anmelde-ID"] = "Logon ID",
+            ["Anmeldetyp"] = "Logon Type",
+            ["Fehlerinformationen"] = "Failure Information",
+            ["Fehlerursache"] = "Failure Reason",
+            ["Unterstatus"] = "Sub Status",
+            ["Prozessinformationen"] = "Process Information",
+            ["Aufrufprozess-ID"] = "Caller Process ID",
+            ["Aufrufprozessname"] = "Caller Process Name",
+            ["Netzwerkinformationen"] = "Network Information",
+            ["Arbeitsstationsname"] = "Workstation Name",
+            ["Quellnetzwerkadresse"] = "Source Network Address",
+            ["Quellport"] = "Source Port",
+            ["Detaillierte Authentifizierungsinformationen"] = "Detailed Authentication Information",
+            ["Anmeldeprozess"] = "Logon Process",
+            ["Authentifizierungspaket"] = "Authentication Package",
+            ["Übertragene Dienste"] = "Transited Services",
+            ["Paketname (nur NTLM)"] = "Package Name (NTLM only)",
+            ["Schlüssellänge"] = "Key Length",
+        };
+
         /// <summary>What the Event Viewer writes for the numbers that the event itself holds.</summary>
         private static readonly Dictionary<string, string> Accounts = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -92,6 +121,10 @@ namespace Tum.Log.Infrastructure.Decoders
             [@"NT AUTHORITY\LOCAL SERVICE"] = "S-1-5-19",
             [@"NT AUTHORITY\NETWORK SERVICE"] = "S-1-5-20",
             [@"BUILTIN\Administrators"] = "S-1-5-32-544",
+            [@"NT-AUTORITÄT\SYSTEM"] = "S-1-5-18",
+            [@"NT-AUTORITÄT\LOKALER DIENST"] = "S-1-5-19",
+            [@"NT-AUTORITÄT\NETZWERKDIENST"] = "S-1-5-20",
+            [@"VORDEFINIERT\Administratoren"] = "S-1-5-32-544",
             [@"BUILTIN\Remote Desktop Users"] = "S-1-5-32-555",
             [@"BUILTIN\Remote Management Users"] = "S-1-5-32-580",
         };
@@ -195,8 +228,9 @@ namespace Tum.Log.Infrastructure.Decoders
                     source = "Service Control Manager";
                 }
 
-                ReadLabels(id, message, fields);
+                ReadLabels(id, message, fields, valuesOnNextLine: true);
                 ReadServiceSentence(id, source, message, fields);
+                ReadTaskSentence(source, message, fields);
                 fields[string.Empty] = message;
             }
 
@@ -233,9 +267,10 @@ namespace Tum.Log.Infrastructure.Decoders
 
         /// <summary>
         /// Reads "Label:  value" lines. A label alone at the start of a line opens a section ("Subject:", "New Logon:"), which
-        /// says whose name and domain follow. The explanation at the end of a Security event is not read.
+        /// says whose name and domain follow. The explanation at the end of a Security event is not read. In other logs than
+        /// Security the value may stand below its label.
         /// </summary>
-        private static void ReadLabels(int id, string message, Dictionary<string, string> fields)
+        private static void ReadLabels(int id, string message, Dictionary<string, string> fields, bool valuesOnNextLine = false)
         {
             foreach (var (label, end) in LongValues)
             {
@@ -268,7 +303,8 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 bool indented = char.IsWhiteSpace(line[0]);
                 int colon = content.IndexOf(':');
-                if (colon is < 2 or > 45 || !content.AsSpan(0, colon).ContainsOnlyLabelCharacters() ||
+                string? german = colon > 0 ? GermanLabels.GetValueOrDefault(content[..colon].Trim()) : null;
+                if (colon < 0 || (german is null && (colon is < 2 or > 45 || !content.AsSpan(0, colon).ContainsOnlyLabelCharacters())) ||
                     (colon + 1 < content.Length && !char.IsWhiteSpace(content[colon + 1])))
                 {
                     if (!indented && afterEmpty)
@@ -280,13 +316,17 @@ namespace Tum.Log.Infrastructure.Decoders
                     {
                         fields[last] += " " + content;   // one right or access on each line
                     }
+                    else if (valuesOnNextLine && section.Length > 0)
+                    {
+                        fields.TryAdd(FieldName(id, string.Empty, section), content);
+                    }
 
                     afterEmpty = false;
                     continue;
                 }
 
                 afterEmpty = false;
-                string label = content[..colon].Trim();
+                string label = german ?? content[..colon].Trim();
                 string value = content[(colon + 1)..].Trim();
                 if (!indented && value.Length == 0)
                 {
@@ -390,6 +430,29 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 fields["param" + (i + 1).ToString(CultureInfo.InvariantCulture)] = message[(start + parts[i].Length)..end];
                 at = end;
+            }
+        }
+
+        /// <summary>'User "A" deleted Task Scheduler task "\B"' and the other sentences of the Task Scheduler's log that name a task.</summary>
+        private static void ReadTaskSentence(string source, string message, Dictionary<string, string> fields)
+        {
+            if (source != "Microsoft-Windows-TaskScheduler")
+            {
+                return;
+            }
+
+            Quoted("User \"", "UserName");
+            Quoted("task \"", "TaskName");
+            Quoted("action \"", "ActionName");
+
+            void Quoted(string before, string name)
+            {
+                int start = message.IndexOf(before, StringComparison.Ordinal);
+                int end = start < 0 ? -1 : message.IndexOf('"', start + before.Length);
+                if (end > 0)
+                {
+                    fields[name] = message[(start + before.Length)..end];
+                }
             }
         }
 

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: keeper-login-failed
+version: "1.0.0"
+vendor: Keeper Security
+name: Keeper Sign-in Failed
+description: Decodes refused sign-ins to the Keeper password safe.
+priority: 30
+format: keeper-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: keeper
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"audit_event"'
+    - '"enterprise_id"'
+    - '"login_failure"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: username
+  client_ip: remote_address
+  attributes:
+    reason: audit_event
+    client_address: remote_address

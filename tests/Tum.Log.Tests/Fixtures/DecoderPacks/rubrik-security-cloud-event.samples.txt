@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"summary":"Completed backup of vSphere VM 'srv7'.","source":"Rubrik Security Cloud","severity":"info","class":"Backup","custom_details":{"objectName":"srv7","objectType":"VmwareVm","status":"Success","clusterName":"rbk1","eventName":"Snapshot.BackupSucceeded","auditUserName":""}}

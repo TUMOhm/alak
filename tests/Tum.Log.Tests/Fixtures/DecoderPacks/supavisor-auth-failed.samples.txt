@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+18:37:23.568 project=dev_tenant user=postgres region=local mode=transaction type=single app_name=psql peer_ip=203.0.113.77 [error] ClientHandler: Exchange error: "Wrong password" when method :auth_query

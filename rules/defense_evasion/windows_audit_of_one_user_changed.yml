@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Policy Of One User Changed
+id: 8ba370c9-d45f-537a-b271-444611f81739
+status: stable
+description: Windows keeps a second audit policy for single users. It is almost never used, and with it an attacker can leave one account out of the security log while the policy of the computer looks untouched.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4912'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - An administrator who audits one account more than others

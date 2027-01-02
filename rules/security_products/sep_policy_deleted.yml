@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Policy Of Symantec Endpoint Protection Deleted
+id: fdc00a25-80cf-5ffe-971a-22b518e8afee
+status: stable
+description: An administrator of Symantec Endpoint Protection deleted a policy. The computers of that group lose the protection that it gave.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'symantec'
+        EventName: 'SEP.SERVER'
+        finding_name|re: '(?i)^(?:Policy|Group|Domain) has been (?:deleted|withdrawn|removed)'
+    condition: event
+
+falsepositives:
+    - Planned work on the policies

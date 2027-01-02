@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Console Stops Sending Its Log Or Checking Sign-ins
+id: 65ae21d0-062a-5917-9cf9-1f55376506f8
+status: stable
+description: In the console of a security product or of a management server somebody removed or changed the sending of the log, or removed the company sign-in or the second step. What follows leaves no trace, or anybody with a password gets in.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PRODUCT.ADMIN'
+    gone:
+        audit_action|re: '(?i)delet|remov|disabl|destroy|revert'
+    thing_type:
+        target_type|re: '(?i)siem|syslog|log.?(?:server|stream|forward|destination)|audit|idp|identity.?provider|sso|saml|mfa|two.?factor|authenticator'
+    thing_action:
+        audit_action|re: '(?i)siem|syslog|log.?(?:server|stream|forward|destination)|idp|identity.?provider|sso|saml|mfa|two.?factor'
+    changed:
+        audit_action|re: '(?i)modif|updat'
+        target_type|re: '(?i)siem|syslog'
+    condition: event and ((gone and (thing_type or thing_action)) or changed)
+
+falsepositives:
+    - Change of the log server or of the sign-in by the administrators

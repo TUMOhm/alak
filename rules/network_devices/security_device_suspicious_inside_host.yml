@@ -38,6 +38,11 @@ detection:
             - 'ET EXPLOIT_KIT'
             - 'ET SCAN'
             - 'ET WORM'
+            - 'GPL ATTACK_RESPONSE'
+            - 'ET ATTACK_RESPONSE'
+            - 'ET HUNTING Possible'
+            - 'ET ADWARE_PUP'
+            - 'ET MOBILE_MALWARE'
     suricata_category:
         logsource.product: 'suricata'
         EventName: 'IDS.ALERT'
@@ -61,6 +66,8 @@ detection:
         catdesc:
             - 'Malicious Websites'
             - 'Spyware and Malware'
+            - 'Phishing'
+            - 'Dynamic DNS'
     fortigate_scan:
         logsource.product: 'fortigate'
         fortigate_subtype: 'anomaly'
@@ -110,7 +117,74 @@ detection:
             - '-733101: Host 172.31.'
     asa_scan_word:
         PayloadSanitized|contains: 'is attacking'
-    condition: (from_inside and ((suricata_malware or suricata_category) and not suricata_rated_high)) or (from_inside and (1 of fortigate_* or 1 of paloalto_* or sophos_site)) or (asa_scan and asa_scan_word)
+    other_scan:
+        logsource.product:
+            - 'zeek'
+            - 'snort'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)scanned at least \d+ unique|\b(?:tcp|udp|port|ip|address)[ _-]?(?:port[ _-]?)?(?:scan|sweep|probe|flood)|portscan|portsweep'
+    other_policy:
+        PayloadSanitized|contains:
+            - 'profile'
+            - 'CMDRECORD'
+            - 'Configuration'
+            - 'edited'
+            - 'changed by'
+    other_malware:
+        logsource.product:
+            - 'snort'
+            - 'meraki'
+        rule_name|startswith:
+            - 'MALWARE-'
+            - 'ET MALWARE'
+            - 'ET TROJAN'
+            - 'ET CNC'
+            - 'INDICATOR-COMPROMISE'
+    paloalto_phishing_name:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'spyware'
+        url_category:
+            - 'dns-phishing'
+            - 'dns-malware'
+            - 'dns-c2'
+            - 'dns-dga'
+    sophos_heartbeat:
+        logsource.product: 'sophos'
+        log_type: 'Heartbeat'
+        PayloadSanitized|re: 'hb_health="?Red'
+    condition: (from_inside and ((suricata_malware or suricata_category) and not suricata_rated_high)) or (from_inside and (1 of fortigate_* or 1 of paloalto_* or sophos_site)) or (asa_scan and asa_scan_word) or (from_inside and ((other_scan and not other_policy) or other_malware)) or sophos_heartbeat
 falsepositives:
     - Vulnerability scanners and network monitoring that search the network
     - Users who click a link to a listed site

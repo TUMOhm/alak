@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"dg_comment":"-","dg_description":"This file outlook.exe was going to [someone@example.net]","dg_guid":"1dc3","dg_name":"malee has attached customer data to an email","dg_tenant":"279b","dg_utype":"Incident","inc_assign":"somchai","inc_creator":"dg","inc_id":"230523-W","inc_mtime":"2026-12-31 10:00:00","inc_sev":"Critical","inc_state":"Created"}

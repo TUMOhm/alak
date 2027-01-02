@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Setting Of An IBM i System Changed
+id: d5f1a189-641a-5eb9-b264-ede4b894878a
+status: stable
+description: On an IBM i system somebody changed a system value that decides how safe it is, such as the security level, what is audited, the password rules or how often a wrong password is allowed.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'IBM'
+        cef_product: 'IBM i'
+        cef_name: 'T-SV'
+    value:
+        PayloadSanitized|re: '(?i)\bQ(?:SECURITY|AUDCTL|AUDLVL2?|MAXSIGN|MAXSGNACN|PWDLVL|PWDRULES|PWDMINLEN|LMTSECOFR|CRTAUT|ALWOBJRST|VFYOBJRST)\b'
+    condition: event and value
+
+falsepositives:
+    - Change of the system values by the administrators

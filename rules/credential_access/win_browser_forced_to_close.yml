@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Closed By Force From The Command Line
+id: a7ea6a2c-ea89-5a6b-bcec-2ec64db52e64
+status: stable
+description: The command taskkill closes a browser by force. Programs that steal saved passwords do this first, because an open browser locks its files. Support staff do it too.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1555.003
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\taskkill.exe'
+        CommandLine|re: '(?i)/im\s+"?(chrome|msedge|firefox|brave|opera|vivaldi|iexplore|browser|chromium|librewolf)\.exe'
+    condition: start and command
+falsepositives:
+    - Support staff and update scripts

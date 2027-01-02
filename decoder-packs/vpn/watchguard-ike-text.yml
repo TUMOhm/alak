@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: watchguard-ike-text
+version: "1.0.0"
+vendor: WatchGuard
+name: WatchGuard IKE Message
+description: Decodes the lines of the key exchange of a Firebox that carry no message number.
+priority: 47
+format: watchguard-ike-text
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: watchguard
+  service: vpn
+  category: network
+
+match:
+  literals:
+    - 'iked'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:\([^)]*\) )?iked(?:\[\d+\])?: \((?<src>[\d.]+)<->(?<dst>[\d.]+)\) ?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_text: text
+    peer_address: src
+    own_address: dst

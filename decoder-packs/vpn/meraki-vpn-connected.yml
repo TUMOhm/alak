@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-vpn-connected
+version: "1.1.0"
+vendor: Cisco Meraki
+name: Meraki Client VPN Sign-in
+description: Decodes accepted client VPN sign-ins on Cisco Meraki.
+priority: 30
+format: meraki-vpn-connected
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: meraki
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - ' client_vpn_connect '
+    - 'anyconnect_vpn_connect '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?1 (?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) events (?:type=)?\w+_connect .*?user(?: |_)id[ =]''(?<user>[^'']*)''.*?(?:connected from |remote ip |peer_ip='')(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    client_address: src

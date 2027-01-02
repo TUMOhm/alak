@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<113>2026-12-30T13:15:00Z ftd-1  %FTD-1-430004: SrcIP: 192.0.2.10, DstIP: 198.51.100.30, SrcPort: 41522, DstPort: 8000, Protocol: tcp, FileDirection: Download, FileAction: Detect, FileName: setup.bin, FileType: ELF, ApplicationProtocol: HTTP, Client: cURL, User: No Authentication Required, FirstPacketSecond: 2026-12-30T13:15:00Z, FilePolicy: files, URI: http://198.51.100.30:8000/setup.bin

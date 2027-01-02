@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+{"ID":"1767300000.042:1262","ANOM_ABEND":[{"auid":1000,"uid":1000,"gid":1000,"ses":5,"subj":"unconfined","pid":1761,"comm":"report","exe":"/opt/app/report","sig":11,"res":1,"AUID":"nok","UID":"nok","GID":"nok"}]}

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Put Into An Old Start Place Of macOS
+id: 4c6e084a-a7c9-54e7-a899-be0fbcd812c5
+status: stable
+description: A command wrote into rc.common, StartupItems or the rules of emond. Current programs do not start from there any more.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1037.004
+    - attack.t1037.005
+    - attack.t1546.014
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)(?:>\s*|\b(?:cp|mv|tee|install|ln|ditto|sed)\s.{0,200})/etc/(?:rc\.(?:common|local|installer_cleanup)|emond\.d/)'
+            - '(?i)\b(?:cp|mv|tee|install|ln|ditto|mkdir)\s.{0,200}/Library/StartupItems/'
+            - '(?i)\btouch\s.{0,80}/private/var/db/emondClients/'
+    condition: mac and command
+falsepositives:
+    - Very old software

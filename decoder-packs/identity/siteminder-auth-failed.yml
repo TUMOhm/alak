@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: siteminder-auth-failed
+version: "1.0.0"
+vendor: Broadcom
+name: SiteMinder Sign-in Failed
+description: Decodes refused sign-ins of SiteMinder.
+priority: 31
+format: siteminder-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: siteminder
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'AuthReject '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<act>AuthReject) (?<host>\S+) \[\d\d/\w{3}/\d{4}:[\d:]+ [+-]\d{4}\] "(?<src>[0-9a-fA-F:.]+) (?<user>[^"]*?)" "(?<res>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    reason: act
+    target: res
+    client_address: src

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Tool Of Sysinternals Used
+id: 90d46f17-7e88-5b7e-b596-56187ee18cf0
+status: stable
+description: Somebody started a tool of the Sysinternals collection and agreed to its terms. Administrators use these tools every day; attackers use them as well.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1588.002
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    value:
+        TargetObject|contains: '\Software\Sysinternals\'
+        TargetObject|endswith: '\EulaAccepted'
+    condition: event and value
+falsepositives:
+    - Administrators and developers

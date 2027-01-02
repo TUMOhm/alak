@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: canva-signin-failed
+version: "1.0.0"
+vendor: Canva
+name: Canva Sign-in Failed
+description: Decodes refused sign-ins to Canva.
+priority: 30
+format: canva-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: canva
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"LOGIN"'
+    - '"DENIED"'
+    - '"actor"'
+    - '"context"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [actor.user.email, actor.user.id]
+  client_ip: context.ip_address
+  attributes:
+    reason: outcome.result
+    login_type: action.login_type
+    client_address: context.ip_address

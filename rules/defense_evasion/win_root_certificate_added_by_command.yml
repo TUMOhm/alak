@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trusted Certificate Added By Command
+id: 9916d7e3-6904-589e-ac51-bb2e873a4110
+status: stable
+description: The command certutil adds a certificate to the list of issuers that Windows trusts. Whoever owns it can sign programs and web pages that this computer believes. Companies hand theirs out by group policy.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1553.004
+    - attack.t1587.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\certutil.exe'
+        CommandLine|re: '(?i)[-/]addstore\s+(-\w+\s+)*"?(root|ca|authroot|trustedpublisher)\b'
+    condition: start and command
+falsepositives:
+    - Setup of drivers, VPN programs and developer tools

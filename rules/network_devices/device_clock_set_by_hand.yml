@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Clock Of A Network Device Set By Hand
+id: 718614e3-5020-5a15-8b23-7ac03f6969b8
+status: stable
+description: Somebody set the clock of a switch or router at its command line. Its records carry a wrong time from then on.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '%SYS-6-CLOCKUPDATE'
+    person:
+        PayloadSanitized|contains: 'configured from '
+    ntp:
+        PayloadSanitized|contains: 'configured from NTP'
+    condition: event and person and not ntp
+
+falsepositives:
+    - The setup of a new device; summer time

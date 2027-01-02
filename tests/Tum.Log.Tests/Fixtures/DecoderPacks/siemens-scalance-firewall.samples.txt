@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>1 2027-01-02T10:04:01Z s615 SCALANCE - - - ACCEPT(1) in:vlan1 out:ppp0 len:52 s-mac:00:00:5E:00:53:04 d-mac:00:00:5E:00:53:01 s-ip:192.168.1.4 d-ip:198.51.100.7 tcp:53774->443
+<134>1 2027-01-02T10:05:01Z s615 SCALANCE - - - ACCEPT(1) in:vlan1 out:ppp0 len:52 s-mac:00:00:5E:00:53:05 d-mac:00:00:5E:00:53:01 s-ip:192.168.1.5 d-ip:198.51.100.7 tcp:53775->443
+<134>1 2027-01-02T10:06:01Z s615 SCALANCE - - - ACCEPT(1) in:vlan1 out:ppp0 len:52 s-mac:00:00:5E:00:53:06 d-mac:00:00:5E:00:53:01 s-ip:192.168.1.6 d-ip:198.51.100.7 tcp:53776->443

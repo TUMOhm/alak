@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-command
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos commands
+description: Decodes the commands that administrators type on Juniper Junos devices.
+priority: 31
+format: juniper-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: audit
+
+match:
+  literals:
+    - 'UI_CMDLINE_READ_LINE'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^mgd: UI_CMDLINE_READ_LINE(?: \[junos@\S+ username=\"(?<user>[^\"]*)\" command=\"(?<cmd>.*?) *\"\]|: User ''(?<user>[^'']*)'', command ''(?<cmd>.*?) *''\s*$)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    command: cmd

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Command Recorded By Cisco ISE
+id: d5a592fa-f803-5168-baa0-ae1811b36bcf
+status: stable
+description: Cisco ISE recorded a command that changes a switch or router. The device itself may not send such a line.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1601
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'CmdSet=\[ ?CmdAV=(?:no|configure|write|copy|reload|erase|delete|format|clear|username|debug|install|default|license|boot|monitor|tclsh|guestshell|crypto|ip|line|aaa|logging|snmp-server|archive|event)\b'
+    condition: event
+
+falsepositives:
+    - Every planned change

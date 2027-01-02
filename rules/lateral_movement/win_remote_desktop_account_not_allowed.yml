@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Refused An Account That May Not Use It
+id: 8bd39ecf-059f-5f63-b1eb-e6878f67e704
+status: stable
+description: The password was right, but the account may not sign in by remote desktop. One alone is a wrong computer; the counting rule sees an account that is tried everywhere.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4825'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A person who tries the wrong server

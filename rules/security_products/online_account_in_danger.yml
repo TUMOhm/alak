@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Behaves Oddly Or Its Password Was Found In A Breach
+id: 17f7a23d-ea0f-567f-8625-4588a5a7f1c2
+status: stable
+description: Netskope says that an account behaves oddly, is used by several people, or that its password was found in stolen data; Push Security, SOCRadar or Island found its password in stolen data; Abnormal Security thinks that somebody took it over; or DocuSign warns; or Slack found a malicious file that an account shared.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    uba:
+        logsource.product: 'netskope'
+        alert_type:
+            - 'uba'
+            - 'anomaly'
+    leak:
+        logsource.product: 'netskope'
+        alert_type: 'Compromised Credential'
+    slackfile:
+        logsource.product: 'slack'
+        audit_action:
+            - 'file_malicious_content_detected'
+    push:
+        logsource.product: 'pushsecurity'
+        finding_type:
+            - 'STOLEN_CREDENTIALS'
+            - 'LEAKED_PASSWORD'
+        alert_status: 'OPEN'
+    radar:
+        logsource.product: 'socradar'
+        finding_title|re: '(?i)stealer|credential|leak'
+        alert_status|re: '(?i)open'
+    docusign:
+        logsource.product: 'docusign'
+        object_type: 'Alert'
+        alert_severity|re: '(?i)high|critical'
+    island:
+        logsource.product: 'island'
+        finding_title|re: '\S'
+        alert_status:
+            - 'Unresolved'
+            - 'Investigating'
+            - 'In Progress'
+    abnormal:
+        logsource.product: 'abnormal'
+        finding_title: 'Account Takeover'
+        finding_severity:
+            - 'LOW'
+            - 'MEDIUM'
+        alert_status: 'Action Required'
+    condition: uba or leak or slackfile or push or radar or docusign or island or abnormal
+falsepositives:
+    - A shared mailbox

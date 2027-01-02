@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: monit-client-refused
+version: "1.0.0"
+vendor: Monit
+name: Monit Client Refused
+description: Decodes refused requests to the web page of Monit without a valid name or password.
+priority: 31
+format: monit-client-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: monit
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' Authorization header'
+    - 'access denied -- client ['
+    - 'empty username'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:monit(?:\[\d+\])?: |\[[^\]]*\] \w+ *: )HttpRequest: access denied -- client \[?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]?: (?<why>[\w ]+?)(?: ''(?<user>.*)'')?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

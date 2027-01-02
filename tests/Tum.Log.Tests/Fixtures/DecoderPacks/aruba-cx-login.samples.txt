@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>1 2026-12-31T10:05:01.000000+07:00 cx1 hpe-mgmdd 1234 - - Event|4602|LOG_INFO|AMM|-|User somchai logged in from 192.0.2.6 through SSH session.

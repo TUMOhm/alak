@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows DNS Server Gave A Whole Zone To An Address On The Internet
+id: 8a2e52a8-1dd3-5cba-a7dc-2d98ce8d77f8
+status: stable
+description: The DNS service of a Windows server sent every name of a zone to an address on the internet.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1590.002
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID: 6001
+        logsource.service: 'dns server'
+    inside:
+        PayloadSanitized|re: '(?:DNS server at |>)(?:10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|fe80|fd)'
+    condition: event and not inside
+
+falsepositives:
+    - A DNS provider that keeps a copy of the zone

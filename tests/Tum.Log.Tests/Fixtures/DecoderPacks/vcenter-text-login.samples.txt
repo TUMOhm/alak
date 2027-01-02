@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+2027-01-02 14:14:08.234 vc1 vcenter-server: User EXAMPLE.LOCAL\somchai@192.0.2.9 logged in as JAX-WS RI 2.2.9

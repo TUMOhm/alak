@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command To An Industrial Controller Seen By Zeek
+id: 54b9db25-a307-56f0-96c7-b6d10602f696
+status: experimental
+description: Zeek saw a command that changes an industrial controller: a value written by Modbus or Ethernet/IP, a program loaded, a restart or a stop. The control room does this all day, so it is low; look at the address that sent it.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.impact
+    - attack.t1565
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+    command:
+        PayloadSanitized|re: '(?i)"(?:func|fc_request|function|operation|pdu_type|rosctr|cip_service)":"(?:WRITE_\w+|MASK_WRITE\w*|COLD_RESTART|WARM_RESTART|STOP_APPL|DIRECT_OPERATE\w*|PLC[ _]?STOP|PLC[ _]?CONTROL|Download\w*|Set_Attribute\w*|Reset|Stop)"'
+    condition: zeek and command
+falsepositives:
+    - The control room and its programs

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Directory Read Through Microsoft Graph By A Script
+id: da77f5f6-5443-5dc4-9731-85cec62c2973
+status: stable
+description: A script or a known reconnaissance program read people, groups, applications or roles through Microsoft Graph.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087.004
+    - attack.t1069.003
+logsource:
+    product: tumlog
+detection:
+    g:
+        logsource.product: 'azure'
+        EventName: 'MICROSOFT_GRAPH_ACTIVITY'
+    a:
+        properties.userAgent|contains:
+            - 'python'
+            - 'curl/'
+            - 'Go-http-client'
+            - 'azurehound'
+            - 'aadinternals'
+            - 'roadtools'
+    p:
+        request_path|re: '(?i)/(?:users|groups|applications|servicePrincipals|directoryRoles|roleManagement|policies)(?:[/?]|$)'
+    condition: g and a and p
+falsepositives:
+    - Scripts of the administrators

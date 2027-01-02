@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Right, Sign-in Or Cluster Changed In Rancher
+id: 2bfb88e3-3f75-5025-b1f1-74aab3a3110d
+status: stable
+description: Somebody made an account, set the password of another person, gave a right over the whole installation or a cluster, changed how people sign in, or removed a cluster in the cluster manager Rancher. Who holds Rancher holds every cluster in it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098
+    - attack.t1136.003
+    - attack.t1556
+
+logsource:
+    product: tumlog
+
+detection:
+    call:
+        EventName: 'RANCHER.API'
+        result_code|startswith: '2'
+    create:
+        operation: 'POST'
+        api_path|re: '(?i)^/v\d+/(?:users|globalrolebindings|globalroles|clusterroletemplatebindings|roletemplates|users/[^/?]+\?action=setpassword|\w+Configs?/[^?]+\?action=(?:testAndApply|testAndEnable|disable|configureTest))$'
+    change:
+        operation: 'PUT'
+        api_path|re: '(?i)^/v\d+/(?:settings|authconfigs|\w+Configs?|globalroles|roletemplates|users)/'
+    remove:
+        operation: 'DELETE'
+        api_path|re: '(?i)^/v\d+/(?:clusters|users|globalrolebindings)/[^/?]+$'
+    condition: call and (create or change or remove)
+
+falsepositives:
+    - An administrator who adds people or clusters

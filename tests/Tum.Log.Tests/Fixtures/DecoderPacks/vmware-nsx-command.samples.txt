@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<182>1 2027-01-02T09:10:11.123Z nsx-mgr-1 NSX 3122 - [nsx@6876 audit="true" comp="nsx-manager" level="INFO" subcomp="cli" username="admin"] CMD: get interfaces (duration: 0.211s), Operation status: CMD_EXECUTED

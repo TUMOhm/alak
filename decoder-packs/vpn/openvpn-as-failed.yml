@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-as-failed
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN Access Server Sign-in Failed
+description: Decodes refused sign-ins on OpenVPN Access Server.
+priority: 31
+format: openvpn-as-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'login authentication failed: {'
+    - 'auth failed: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^openvpnas(?:\[\d+\])?: \[-\] \[?WEB\]? OUT: "\S+ \[[^\]]*\] Web login authentication failed: \{(?:[^''"]|''(?:[^''\\]|\\.)*''|"(?:[^"\\]|\\.)*")*?(?:''user'': ''(?<user>[^'']*)''(?:[^''"]|''(?:[^''\\]|\\.)*''|"(?:[^"\\]|\\.)*")*?)?''reason'': ''(?<why>[^'']*)''(?:[^''"]|''(?:[^''\\]|\\.)*''|"(?:[^"\\]|\\.)*")*?''(?:remote_address|client_ip_addr)'': ''(?<src>[0-9a-fA-F:.]+)'''
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

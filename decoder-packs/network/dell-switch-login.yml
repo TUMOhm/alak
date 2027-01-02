@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-switch-login
+version: "1.0.0"
+vendor: Dell
+name: Dell Switch Sign-in
+description: Decodes accepted sign-ins at the console of Dell N-series, Netgear and other FASTPATH switches.
+priority: 30
+format: dell-switch-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: fastpath
+  category: authentication
+
+match:
+  literals:
+    - ':User  logged in'
+    - 'User has succesfully logged in'
+    - 'User has successfully logged in'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[A-Z][A-Z0-9_]+): \w+\.c\(\d+\) \d+ %% (?:[A-Z]+ )?(?:CLI:(?<src>[0-9a-fA-F:.]+|[\w.-]+):(?<user>[^:]*):User +logged in|\[CLI:(?<user>[^:]*):(?<src>[0-9a-fA-F:.]+)\] User has success?fully logged in)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"ts":1799046916.5,"uid":"K1","id.orig_h":"10.0.0.23","id.orig_p":50000,"id.resp_h":"10.0.0.2","id.resp_p":88,"request_type":"AS","client":"user1/EXAMPLE.COM","service":"krbtgt/EXAMPLE.COM","success":false,"error_msg":"KDC_ERR_PREAUTH_FAILED"}

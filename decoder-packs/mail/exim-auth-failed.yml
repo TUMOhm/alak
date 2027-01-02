@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: exim-auth-failed
+version: "1.1.0"
+vendor: Exim
+name: Exim Sign-in Failed
+description: Decodes refused sign-ins in the main and reject log of Exim.
+priority: 31
+format: exim-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: exim
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' authenticator failed for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\d{4}-\d\d-\d\d [\d:.]+ )?(?:\S+ exim\[\d+\]: )?(?:\[\d+\] )?(?<method>\S+) authenticator failed for (?:H=)?(?:[^\s(\[]+ )?(?:\([^)]*\) )?\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?(?: I=\S+)?(?: Ci=\d+)?: (?<why>5\d\d [^(]*)(?:\(set_id=(?<user>[^)]*)\))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    auth_method: method
+    client_address: src

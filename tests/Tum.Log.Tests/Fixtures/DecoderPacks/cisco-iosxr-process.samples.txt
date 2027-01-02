@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<190>RP/0/RP0/CPU0:Dec 31 10:09:03.593 UTC: emsd[1114]: gRPC is secure with TLS

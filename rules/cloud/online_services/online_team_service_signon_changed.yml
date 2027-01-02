@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Who Vouches For People At Notion Or MongoDB Atlas Changed
+id: 7a7660d7-460c-5b8a-aef5-c9ed38157f19
+status: stable
+description: The demand for single sign-on was changed at Notion, or an identity provider at MongoDB Atlas. With a provider of their own intruders sign in as anybody.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1484.002
+logsource:
+    product: tumlog
+detection:
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'workspace.settings.enforce_saml_sso_config_updated'
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action|startswith:
+            - 'FEDERATION_SETTINGS_'
+            - 'IDENTITY_PROVIDER_'
+            - 'OIDC_IDENTITY_PROVIDER_'
+    condition: notion or mongo
+falsepositives:
+    - A planned change of the identity provider

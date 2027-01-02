@@ -60,6 +60,84 @@ public sealed class KernelSensorTests : IDisposable
         sensor.HandleLine($"A\t{pid}\t{string.Join("\\x00", args)}\\x00");
     }
 
+    /// <summary>A kernel's type description (BTF) with made-up offsets, laid out as in Linux 6.8: a field may lie in a nameless part.</summary>
+    private static byte[] Btf()
+    {
+        var types = new List<byte>();
+        var strings = new List<byte> { 0 };
+        int number = 0;
+        uint Text(string text)
+        {
+            int at = strings.Count;
+            strings.AddRange([.. Encoding.ASCII.GetBytes(text), 0]);
+            return text.Length == 0 ? 0 : (uint)at;
+        }
+
+        void Add(params uint[] words) => types.AddRange(words.SelectMany(BitConverter.GetBytes));
+        uint Type(string name, uint kind, uint last, params uint[] more)
+        {
+            Add([Text(name), kind << 24, last, .. more]);
+            return (uint)++number;
+        }
+
+        uint Structure(string name, uint kind, bool bitfields, params (string Name, uint Type, uint Offset)[] fields)
+        {
+            Add(Text(name), (bitfields ? 1u << 31 : 0) | kind << 24 | (uint)fields.Length, 4096);
+            foreach ((string field, uint type, uint offset) in fields)
+            {
+                Add(Text(field), type, offset * 8 | (bitfields ? 8u << 24 : 0));
+            }
+
+            return (uint)++number;
+        }
+
+        uint integer = Type("int", 1, 4, 32);
+        Type("a_list", 3, 0, integer, integer, 4);
+        Add(Text("big"), 19u << 24 | 1, 8, Text("ONE"), 1, 0);   // a 64-bit enumeration: what bpftrace 0.14 cannot read
+        number++;
+        Structure("task_struct", 4, false, ("other", integer, 0));   // another one of the same name
+        Structure("task_struct", 4, true, ("mm", integer, 2264), ("tgid", integer, 2396), ("real_parent", integer, 2408), ("comm", integer, 2936));
+        uint nameless = Structure("", 4, false, ("exe_file", integer, 1100), ("arg_start", integer, 300), ("arg_end", integer, 308));
+        Structure("mm_struct", 4, false, ("", nameless, 64));
+        uint path = Structure("path", 4, false, ("mnt", integer, 0), ("dentry", integer, 8));
+        uint constant = Type("", 10, path);
+        Structure("file", 4, false, ("f_path", constant, 152));
+        uint either = Structure("", 5, false, ("hash_len", integer, 0));
+        uint qstr = Structure("qstr", 4, false, ("", either, 0), ("name", integer, 8));
+        Structure("dentry", 4, false, ("d_name", qstr, 32));
+        uint[] header = [0x0001EB9F, 24, 0, (uint)types.Count, (uint)types.Count, (uint)strings.Count];
+        return [.. header.SelectMany(BitConverter.GetBytes), .. types, .. strings];
+    }
+
+    [Fact]
+    public void The_Script_For_An_Older_Bpftrace_Gets_The_Places_Of_The_Fields_From_The_Kernel()
+    {
+        string script = KernelSensor.OlderScript(new KernelTypes(Btf()));
+        foreach (string place in new[] { "(uint64)curtask + 2408)", "$p + 2396)", "$p + 2936,", "(uint64)curtask + 2264)", "$mm + 1164) + 160)", "$mm + 364)", "$mm + 372)", "$dentry + 40)" })
+        {
+            Assert.Contains(place, script, StringComparison.Ordinal);
+        }
+
+        // What bpftrace 0.14 does not know; and the lines are those that HandleLine reads.
+        Assert.DoesNotContain("BEGIN", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("struct ", script, StringComparison.Ordinal);
+        foreach (string line in new[] { "ready\\n", "F\\t%llu\\t%d\\t%d\\n", "E\\t%llu\\t%d\\t%d\\t%d\\t%r\\t%s\\n", "X\\t%d\\t%llu\\t%s\\n", "A\\t%d\\t%r\\n", "C\\t%llu\\t%d\\t%d\\t%s\\n" })
+        {
+            Assert.Contains($"printf(\"{line}\"", script, StringComparison.Ordinal);
+            Assert.Contains($"printf(\"{line}\"", KernelSensor.Script, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void A_Kernel_That_Describes_Its_Types_Differently_Is_Refused_With_A_Reason()
+    {
+        byte[] good = Btf();
+        Assert.Contains("task_struct.no_such_field", Assert.Throws<InvalidDataException>(() => new KernelTypes(good).Offset("task_struct", "no_such_field")).Message, StringComparison.Ordinal);
+        Assert.Throws<InvalidDataException>(() => new KernelTypes([]));
+        Assert.Throws<InvalidDataException>(() => new KernelTypes(new byte[64]));
+        Assert.Throws<InvalidDataException>(() => new KernelTypes(good[..60]));
+    }
+
     private List<AgentEventDto> All(KernelSensor sensor) => sensor.Drain(DateTimeOffset.MaxValue);
 
     private static async Task<List<TumLogEntry>> OnServer(IEnumerable<AgentEventDto> events)
@@ -102,9 +180,10 @@ public sealed class KernelSensorTests : IDisposable
 
     /// <param name="delayMs">How late the probe's lines are read. The times in them are the kernel's and do not move.</param>
     [Theory]
-    [InlineData(0)]
-    [InlineData(1500)]
-    public async Task A_Break_In_Is_One_Chain_Although_The_Services_Started_Before_The_Agent_And_Sources_Arrive_Out_Of_Order(int delayMs)
+    [InlineData(0, 0)]
+    [InlineData(1500, 0)]
+    [InlineData(0, 5)]   // a busy computer: the agent heard of the open 5 ms after the connection was made
+    public async Task A_Break_In_Is_One_Chain_Although_The_Services_Started_Before_The_Agent_And_Sources_Arrive_Out_Of_Order(int delayMs, int heardLateMs)
     {
         Running(900, 1, "php-fpm8.2", "/usr/sbin/php-fpm8.2");
         Running(901, 900, "php-fpm8.2", "/usr/sbin/php-fpm8.2");   // a forked worker: it never started a program
@@ -120,7 +199,7 @@ public sealed class KernelSensorTests : IDisposable
         sensor.HandleLine("A\t950\tsh\\x00");
         sensor.HandleLine($"E\t{opened - 60_000_000}\t951\t950\t33\tsh\\x00\t/usr/bin/curl");
         sensor.HandleLine("A\t951\tcurl\\x00https://example.org\\x00");
-        sensor.HandleLine($"C\t{Ago(0)}\t951\t443\t203.0.113.9");
+        sensor.HandleLine($"C\t{(heardLateMs == 0 ? Ago(0) : opened - (heardLateMs * 1_000_000L))}\t951\t443\t203.0.113.9");
 
         List<AgentEventDto> events = All(sensor);
         Assert.Equal(events.OrderBy(e => e.TimestampUtc), events);

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Root Signed In To ESXi From Two Addresses Within An Hour
+id: d3122fe9-4aed-43aa-b8d2-4a1b5fc4d9c6
+status: stable
+description: The account root signed in to one VMware ESXi computer from two different addresses within an hour. A stolen password shows itself this way; so does an administrator who changes the desk.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.003
+correlation:
+    type: value_count
+    rules:
+        - 1e58764e-3c15-4779-84e1-bd77c54a3d2c # esxi_root_signin
+    group-by:
+        - Hostname
+    timespan: 1h
+    condition:
+        field: ClientIp
+        gte: 2
+    generate: true
+falsepositives:
+    - Two administrators who share root
+    - vCenter and an administrator at once

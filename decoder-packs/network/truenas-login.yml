@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: truenas-login
+version: "1.0.0"
+vendor: TrueNAS
+name: TrueNAS Sign-in
+description: Decodes accepted sign-ins to the web page, the interface and the shares of TrueNAS.
+priority: 31
+format: truenas-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: truenas
+  service: middleware
+  category: authentication
+
+match:
+  literals:
+    - '"TNAUDIT"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:TNAUDIT_\w+(?:\[\d+\])?: )?(?:@cee: ?)?\{"TNAUDIT": ?\{.*?"addr": ?"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"AUTHENTICATION", .*"success": ?true'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    method: svc
+    client_address: src

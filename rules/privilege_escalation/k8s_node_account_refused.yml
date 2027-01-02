@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Of A Kubernetes Node Refused
+id: cc3d66f1-13fe-5493-b740-abf517e1c5c9
+status: stable
+description: The account of a node asked for something that no node does, such as making a deployment, and the cluster refused it. Somebody may have taken the key of the node out of a container.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1552.007
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        user|startswith: 'system:node:'
+        http_status: '403'
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+            - 'delete'
+            - 'list'
+    condition: event
+
+falsepositives:
+    - A node that was just taken out of the cluster

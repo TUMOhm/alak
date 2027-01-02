@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trellix-epo-login-failed
+version: "1.0.0"
+vendor: Trellix
+name: Trellix ePO Sign-in Failed
+description: Decodes refused sign-ins to a Trellix ePolicy Orchestrator server.
+priority: 30
+format: trellix-epo-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: mcafee
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"OrionAuditLog.CmdName"'
+    - '"Failed logon attempt'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: OrionAuditLog.UserName
+  attributes:
+    reason: OrionAuditLog.Message

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: coredns-query
+version: "1.0.0"
+vendor: CoreDNS
+name: CoreDNS Question
+description: Decodes the query log of CoreDNS.
+priority: 31
+format: coredns-query
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: coredns
+  service: coredns
+  category: dns
+
+match:
+  literals:
+    - '[INFO] '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./+:-]+(?:\[\d+\])?:? ){0,4}\[INFO\] \[?(?<src>[0-9a-fA-F:.]+?)\]?:(?<spt>\d+) - \d+ "(?<type>[A-Z0-9]+) (?<cls>IN|CH|HS|ANY) (?<name>\S+?)\.? (?<proto>udp|tcp) \d+ \w+ \d+" (?<rc>[A-Z]+) '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  protocol: proto
+  attributes:
+    dns_query: name
+    dns_type: type
+    dns_rcode: rc

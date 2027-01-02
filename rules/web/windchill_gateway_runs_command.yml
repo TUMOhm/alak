@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Passed To The Windchill Gateway
+id: 2808eb0a-f8f6-5c01-a1e4-66a48f901db2
+status: stable
+description: A request to the gateway of PTC Windchill or FlexPLM carries a system command as a parameter. The gateway runs Java methods for the product itself and has no such parameter; it is the web shell that attackers leave there.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+        RequestPath|re: '(?i)/(?:WindchillGW|WindchillAuthGW)/'
+    command:
+        PayloadSanitized|re: '(?i)(?:[?&,"]|, |query=)(?:c|cmd|command|exec)=(?:whoami|id|hostname|ipconfig|ifconfig|echo|cmd|powershell|curl|wget|net|type|cat|dir|ls|uname|systeminfo|tasklist)(?:[^\w.]|$)'
+    condition: request and command
+falsepositives:
+    - An authorised test

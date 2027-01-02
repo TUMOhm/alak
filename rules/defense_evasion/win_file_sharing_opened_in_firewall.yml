@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Sharing Opened In The Firewall By A Command
+id: 4fda7e11-b006-548d-8f1c-182fc8ae3b71
+status: stable
+description: A command let other computers see and reach the shared folders of this one. Several encrypting programs do this so that they can reach more files.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.lateral_movement
+    - attack.t1562.004
+    - attack.t1021.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'Network Discovery'
+            - 'File and Printer Sharing'
+        CommandLine|re:
+            - '(?i)\bset\s+rule\s+group\s?=\s?"?(?:Network Discovery|File and Printer Sharing)"?\s.{0,40}\benable\s?=\s?yes'
+            - '(?i)\b(?:Enable|Set)-NetFirewallRule\b.{0,80}(?:Network Discovery|File and Printer Sharing)'
+            - '(?i)(?:Network Discovery|File and Printer Sharing).{0,40}\|\s{0,3}Enable-NetFirewallRule\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'Network Discovery'
+            - 'File and Printer Sharing'
+        ScriptBlockText|re:
+            - '(?i)\bset\s+rule\s+group\s?=\s?"?(?:Network Discovery|File and Printer Sharing)"?\s.{0,40}\benable\s?=\s?yes'
+            - '(?i)\b(?:Enable|Set)-NetFirewallRule\b.{0,80}(?:Network Discovery|File and Printer Sharing)'
+            - '(?i)(?:Network Discovery|File and Printer Sharing).{0,40}\|\s{0,3}Enable-NetFirewallRule\b'
+    condition: (start and command) or script
+falsepositives:
+    - Setting up a file server or a computer without a domain

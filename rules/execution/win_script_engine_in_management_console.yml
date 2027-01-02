@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Engine Loaded Into The Management Console
+id: b92fc97e-a818-50e3-8f3b-8002e6de3173
+status: stable
+description: The management console of Windows loads the engine for JavaScript or VBScript. A crafted console file (.msc) runs its script this way. A few snap-ins with web pages do it too.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1620
+    - attack.t1218.014
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    library:
+        Image|endswith: '\mmc.exe'
+        ImageLoaded|endswith:
+            - '\jscript.dll'
+            - '\jscript9.dll'
+            - '\vbscript.dll'
+            - '\scrobj.dll'
+    condition: event and library
+falsepositives:
+    - Snap-ins that show web pages, such as older management tools

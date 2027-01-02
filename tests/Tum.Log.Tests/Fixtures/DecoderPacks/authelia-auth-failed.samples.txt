@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+time="2026-12-31T11:29:03+07:00" level=error msg="Unsuccessful 1FA authentication attempt by user 'somchai'" method=POST path=/api/firstfactor remote_ip=192.0.2.5

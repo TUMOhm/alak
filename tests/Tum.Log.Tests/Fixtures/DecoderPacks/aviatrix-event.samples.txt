@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:02:01 ctl1 cloudx_cli: AviatrixVPNSession: User=somchai, Status=active, Gateway=gw1, GatewayIP=192.0.2.9, VPNVirtualIP=192.168.0.6, PublicIP=N/A, Login=2027-01-02 09:07:38, Logout=N/A, Duration=N/A
+<134>Jan  2 10:02:02 ctl1 cloudxd: AviatrixTunnelStatusChange: src_gw=gw1(AWS us-west-2), dst_gw=gw2(AWS us-west-2), old_state=Down, new_state=Up
+<134>Jan  2 10:02:03 ctl1 cloudxd: AviatrixGwMicrosegPacket: POLICY=1 ACT=PERMIT

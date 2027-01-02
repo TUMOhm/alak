@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+AuthAccept sso1 [31/Dec/2026:09:42:41 +0700] "192.0.2.7 uid=malee,ou=people" "www.example.com GET /portal/" [idletime=18000] [0]  [] []

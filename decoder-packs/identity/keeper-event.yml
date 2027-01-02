@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: keeper-event
+version: "1.0.0"
+vendor: Keeper Security
+name: Keeper Event
+description: Decodes what happens in the Keeper password safe, sign-ins, records, rights and protection.
+priority: 30
+format: keeper-event
+event_name: KEEPER.EVENT
+category: AuditTrail
+
+logsource:
+  product: keeper
+  service: event
+  category: audit
+
+match:
+  literals:
+    - '"audit_event"'
+    - '"enterprise_id"'
+    - '"client_version"'
+  condition: all
+  exclude_literals:
+    - '"login_failure"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: username
+  client_ip: remote_address
+  attributes:
+    audit_action: audit_event
+    target_type: category

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rubycat-proveit-signin-failed
+version: "1.0.0"
+vendor: Rubycat
+name: Rubycat PROVE IT Sign-in Failed
+description: Decodes refused sign-ins at the Rubycat PROVE IT gateway for administrators.
+priority: 31
+format: rubycat-proveit-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: rubycat
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"USER_CONNECTION_FAILURE"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?\uFEFF?@cee: \{.*?"reason": "(?<why>\w+)".*?"ip": "(?<src>[0-9a-fA-F:.]+)".*"userName": "(?<user>[^"]*)"\}, "timestamp": "[^"]*", "type": "USER_CONNECTION_FAILURE"\}'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

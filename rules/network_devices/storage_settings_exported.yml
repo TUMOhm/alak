@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of A Storage Device Exported
+id: a81a0788-2ad9-5231-b9e2-c906f47aa6b4
+status: stable
+description: Somebody saved the settings of a Synology or QNAP storage device into a file. The file holds accounts and password hashes.
+level: low
+tags:
+    - attack.collection
+    - attack.credential_access
+    - attack.t1005
+    - attack.t1552.001
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)backed up system settings|(?:system )?config(?:uration)?s? (?:was|were|has been|have been) (?:successfully )?(?:exported|backed up)|exported (?:the )?(?:system )?(?:settings|configuration)'
+    condition: product and text
+
+falsepositives:
+    - The owner before an update

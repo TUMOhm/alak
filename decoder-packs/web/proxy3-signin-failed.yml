@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proxy3-signin-failed
+version: "1.0.0"
+vendor: 3proxy
+name: 3proxy Sign-in Failed
+description: Decodes refused sign-ins at the small proxy server 3proxy.
+priority: 31
+format: proxy3-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: 3proxy
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' 00004 '
+    - ' 00005 '
+    - ' 00006 '
+    - ' 00007 '
+    - ' 00008 '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?\d\d-\d\d-\d{4} [\d:]+ [+-]\d{4} (?<svc>[A-Z0-9]+\.\d+) (?<why>0000[4-8]) (?<user>\S+) (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+ \S+ \d+ \d+ \d+ (?<url>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    target: svc
+    client_address: src

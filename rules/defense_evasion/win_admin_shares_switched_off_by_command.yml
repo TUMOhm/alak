@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Shares Switched Off By Command
+id: e957f929-1e40-5481-89bd-a62e4c2ecad5
+status: stable
+description: A command told Windows not to make the administrator shares any more. Ransomware does it after it has used them, so that nobody else can reach the disk.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1070.005
+    - attack.t1112
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,120}\\LanmanServer\\Parameters.{0,60}\bAutoShare(?:Wks|Server)\b.{0,60}\b(?:0x)?0\b'
+    condition: start and command
+falsepositives:
+    - Hardening by an administrator

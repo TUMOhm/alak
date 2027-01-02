@@ -38,6 +38,12 @@ namespace Tum.Log.Infrastructure.Decoders
             "IpAddress", "LogonType", "NewProcessName", "CommandLine", "FailureReason", "Status", "PrivilegeList"
         };
 
+        /// <summary>Names that the System part of an event owns.</summary>
+        private static readonly HashSet<string> SystemFields = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "EventID", "event_id", "provider", "Provider_Name", "channel", "computer", "event_record_id", "windows_level"
+        };
+
         private static readonly XmlReaderSettings SecureXmlSettings = new()
         {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -256,7 +262,9 @@ namespace Tum.Log.Infrastructure.Decoders
                             if (!string.IsNullOrWhiteSpace(dataName) && !string.IsNullOrEmpty(value))
                             {
                                 // Defender writes names with spaces ("Threat Name"), which no attribute or rule field can have.
-                                extracted[dataName.Replace(" ", string.Empty, StringComparison.Ordinal)] = value;
+                                // Event 4618 carries an EventId and a ComputerName of other events, which must not replace its own.
+                                string key = dataName.Replace(" ", string.Empty, StringComparison.Ordinal);
+                                extracted[SystemFields.Contains(key) ? "Data" + key : key] = value;
                             }
 
                             // The rest of the event, so text rules and searches see what the summary leaves out.
@@ -484,7 +492,7 @@ namespace Tum.Log.Infrastructure.Decoders
                     category = LogCategory.AuditTrail;
                     severity = MapWindowsLevel(windowsLevel);
                     action = $"EVENT_{eventId}";
-                    userId = targetUser ?? subjectUser;
+                    userId = targetUser ?? subjectUser ?? OtherUser(providerName, eventId, extracted);
                     break;
             }
 
@@ -578,10 +586,39 @@ namespace Tum.Log.Infrastructure.Decoders
                 "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS" => GetNonDashValue(fields, "IPString") ?? GetNonDashValue(fields, "ClientIP"),
                 "Microsoft-Windows-TerminalServices-LocalSessionManager" => GetNonDashValue(fields, "Address"),
                 "Microsoft-Windows-TerminalServices-RemoteConnectionManager" => GetNonDashValue(fields, "Param3"),
+                // 4778, 4779 and 4825
+                "Microsoft-Windows-Security-Auditing" => GetNonDashValue(fields, "ClientAddress"),
+                "Microsoft-Windows-SMBServer" => GetNonDashValue(fields, "ClientName")?.TrimStart('\\'),
                 _ => null
             };
-            return IPEndPoint.TryParse(value ?? string.Empty, out IPEndPoint? address) ? address.Address.ToString() : null;
+            if (IPEndPoint.TryParse(value ?? string.Empty, out IPEndPoint? address))
+            {
+                return address.Address.ToString();
+            }
+
+            return provider == "Microsoft-Windows-SMBServer" ? SocketAddress(GetNonDashValue(fields, "ClientAddress")) : null;
         }
+
+        /// <summary>An address as Windows holds it in memory, in hexadecimal: family (2 IPv4, 23 IPv6), port, and for IPv6 four
+        /// bytes of flow before the address.</summary>
+        private static string? SocketAddress(string? hex)
+        {
+            (int start, int length) = hex?.Length >= 16 && hex.StartsWith("0200", StringComparison.Ordinal) ? (8, 8)
+                : hex?.Length >= 48 && hex.StartsWith("1700", StringComparison.Ordinal) ? (16, 32)
+                : (0, 0);
+            return length > 0 && hex.AsSpan(start, length).IndexOfAnyExcept("0123456789ABCDEFabcdef") < 0
+                ? new IPAddress(Convert.FromHexString(hex.AsSpan(start, length))).ToString()
+                : null;
+        }
+
+        /// <summary>The account in the logs that do not call it "TargetUserName" or "SubjectUserName".</summary>
+        private static string? OtherUser(string? provider, int eventId, Dictionary<string, string> fields) => provider switch
+        {
+            "Microsoft-Windows-TerminalServices-Gateway" => GetNonDashValue(fields, "Username"),
+            "Microsoft-Windows-SMBServer" => GetNonDashValue(fields, "UserName"),
+            "Microsoft-Windows-Security-Auditing" when eventId == 4825 => GetNonDashValue(fields, "AccountName"),
+            _ => null
+        };
 
         private static string? GetNonDashValue(Dictionary<string, string> dict, string key)
         {

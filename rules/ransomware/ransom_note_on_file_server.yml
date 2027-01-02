@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ransom Note Or Locked File On A File Server
+id: 4693b568-de53-5b23-9a56-c8610fd098d7
+status: experimental
+description: A file server or a sensor tells of a file whose name is that of a ransom note, or of files that get the ending of a known extortion program. The computer named in the line is the one that encrypts.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    store:
+        logsource.product:
+            - 'qnap'
+            - 'synology'
+            - 'zeek'
+            - 'truenas'
+            - 'netapp'
+    note:
+        file_name|re: '(?i)(?:^|[/\\])(?:how[_ -]?to[_ -]?(?:decrypt|restore|recover)|(?:readme|read[_ -]me)[_ -]?(?:for[_ -]?|to[_ -]?)?(?:decrypt|restore|recover)|restore[_ -]?my[_ -]?files|recover[_ -]?your[_ -]?files|decrypt[_ -]?instructions?)[\w .-]{0,40}\.(?:txt|html?|hta)$'
+    ending:
+        file_name|re: '(?i)\.(?:lockbit|akira|locky|wncry|ryuk|conti|blackcat|medusa|deadbolt|qlocker|phobos)$'
+    condition: store and (note or ending)
+falsepositives:
+    - A user who keeps a guide with such a name

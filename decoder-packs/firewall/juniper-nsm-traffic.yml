@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-nsm-traffic
+version: "1.0.0"
+vendor: Juniper
+name: Juniper NSM Traffic
+description: Decodes the traffic entries that Juniper Network and Security Manager passes on from firewalls.
+priority: 40
+format: juniper-nsm-traffic
+event_name: FIREWALL.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: traffic
+  category: firewall
+
+match:
+  literals:
+    - ', traffic log, '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) )?(?:(?<host>[\w.-]+) )?\d{8}, \d+, [\d/]+ [\d:]+, [\d/]+ [\d:]+, [^,]*, \d+, (?<dev>[^,]*), [\d.]+, (?<cat>[\w -]+), traffic log, (?<in>[^,]*), [^,]*, (?<src>[\d.]+), (?<spt>\d+), [^,]*, \d+, (?<out>[^,]*), [^,]*, (?<dst>[\d.]+), (?<dpt>\d+), [^,]*, \d+, (?<proto>\w+), [^,]*, [^,]*, (?<rule>[^,]*), [^,]*, [^,]*, (?<act>[\w ]+),'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    rule_name: rule
+    in_zone: in
+    out_zone: out
+    device_name: dev
+    client_address: src

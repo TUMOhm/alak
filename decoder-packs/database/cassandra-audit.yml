@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cassandra-audit
+version: "1.0.0"
+vendor: Apache
+name: Cassandra audit
+description: Reads the audit log that Apache Cassandra writes to a file.
+priority: 32
+format: cassandra-audit
+event_name: CASSANDRA.AUDIT
+category: AuditTrail
+
+logsource:
+  product: cassandra
+  service: audit
+
+match:
+  literals:
+    - '|type:'
+    - '|category:'
+    - 'user:'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+ +\[[^\]]*\] [\[\d][\w:.,/ +-]*(?:\][\w:.,/ +-]*)?)?user:(?<user>[^|]*)\|host:[^|]*\|source:/(?<src>[0-9a-fA-F:.]+)\|.*\|type:(?<type>\w+)\|category:(?<cat>\w+)\|(?:.*\|)?operation:(?<op>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    audit_action: type
+    record_type: cat
+    statement: op
+    client_address: src

@@ -5,7 +5,7 @@
 title: Risky Change In A Kubernetes Cluster
 id: 919f63f0-f4e9-4ed1-814b-d6ab556f09e2
 status: stable
-description: Someone who is not a part of Kubernetes itself adds a webhook that sees or changes every new object, signs a client certificate, starts a program on every node in the name space of the system, makes a static token for an account there, or runs a command through a node.
+description: Someone who is not a part of Kubernetes itself adds or changes a webhook or policy that sees or changes every new object, adds an API or a certificate authority, puts a pod on a node by hand, signs a client certificate, starts a program on every node in the name space of the system, makes a static token for an account there, or runs a command through a node.
 level: high
 tags:
     - attack.persistence
@@ -40,6 +40,31 @@ detection:
         k8s_resource:
             - 'mutatingwebhookconfigurations'
             - 'validatingwebhookconfigurations'
+    # Programs change their own webhook when they renew its certificate; a person who does so may switch a guard off.
+    guard_changed:
+        k8s_verb:
+            - 'update'
+            - 'patch'
+        k8s_resource:
+            - 'mutatingwebhookconfigurations'
+            - 'validatingwebhookconfigurations'
+            - 'validatingadmissionpolicies'
+            - 'validatingadmissionpolicybindings'
+    # A policy that changes every new object, an API that answers in place of Kubernetes, a certificate authority everybody trusts
+    new_reach:
+        k8s_resource:
+            - 'mutatingadmissionpolicies'
+            - 'mutatingadmissionpolicybindings'
+            - 'apiservices'
+            - 'clustertrustbundles'
+    # A pod put on a node by hand goes past the scheduler and its limits.
+    placed:
+        k8s_verb: 'create'
+        k8s_resource: 'bindings'
+    placed_pod:
+        k8s_verb: 'create'
+        k8s_resource: 'pods'
+        k8s_subresource: 'binding'
     certificate:
         k8s_resource: 'certificatesigningrequests'
         k8s_subresource: 'approval'
@@ -61,6 +86,11 @@ detection:
     node_command:
         k8s_resource: 'nodes'
         k8s_subresource: 'proxy'
-    condition: worked and creates and not filter_system and ((webhook and not service_account) or certificate or (system_workload and not service_account) or token or node_command)
+    # Programs that measure the nodes read /metrics and /stats this way; these paths show or run what is in the containers.
+    node_read:
+        k8s_resource: 'nodes'
+        k8s_subresource: 'proxy'
+        request_uri|re: '/proxy/(?:runningpods|run/|exec/|attach/|portForward/|containerLogs/|logs/)'
+    condition: worked and node_read and not filter_system or worked and creates and not filter_system and (((webhook or guard_changed or new_reach or placed or placed_pod) and not service_account) or certificate or (system_workload and not service_account) or token or node_command)
 falsepositives:
     - Installation of cluster add-ons by an administrator

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-afm-ip-intelligence
+version: "1.0.0"
+vendor: F5
+name: F5 IP Intelligence Hit
+description: Decodes the connections from known bad addresses that the IP intelligence of F5 BIG-IP saw or dropped.
+priority: 20
+format: f5-afm-ip-intelligence
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: f5
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'ip_intelligence_threat_name="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) \S+ )?(?:1 )?(?:\S+ \S+ )?tmm\d* \d+ 23003142 \[F5@12276 .*?source_ip="(?<src>[^"]*)" dest_ip="(?<dst>[^"]*)" source_port="(?<spt>\d*)" dest_port="(?<dpt>\d*)" .*?ip_protocol="(?<proto>\w*)" .*?ip_intelligence_threat_name="(?<name>[^"]+)" action="(?<act>\w*)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    attack_name: name
+    device_action: act
+    client_address: src

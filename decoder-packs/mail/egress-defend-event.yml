@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: egress-defend-event
+version: "1.0.0"
+vendor: Egress
+name: Egress Defend Event
+description: Decodes mail that Egress Defend judged and links in such mail that somebody opened.
+priority: 30
+format: egress-defend-event
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: egress
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - '"emailDetails"'
+    - '"phishType"'
+    - '"threat"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: emailDetails.rcptTo.0
+  client_ip: emailDetails.senderIp
+  attributes:
+    finding_type: event
+    finding_severity: emailDetails.threat
+    finding_title: emailDetails.phishType.0
+    url: linkClicked
+    subject: emailDetails.subject
+    sender: emailDetails.mailFrom

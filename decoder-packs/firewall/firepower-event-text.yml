@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: firepower-event-text
+version: "1.0.0"
+vendor: Cisco
+name: Firepower Event Text Line
+description: Decodes the connection and intrusion lines that a Firepower manager sends as text.
+priority: 40
+format: firepower-event-text
+event_name: FIREWALL.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'SFIMS: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?SFIMS: (?:Protocol: (?<proto>\w+), )?SrcIP: (?<src>[0-9a-fA-F:.]+), .*?DstIP: (?<dst>[0-9a-fA-F:.]+), (?:SrcPort: (?<spt>\d+), DstPort: (?<dpt>\d+), )?.*?(?:AccessControlRuleAction): (?<act>[^,]*)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    client_address: src

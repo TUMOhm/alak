@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# The last address of X-Forwarded-For is the one that Envoy or the proxy before it wrote; the client can write the others.
+id: envoy-access-text
+version: "1.0.0"
+vendor: Envoy
+name: Envoy and Istio Access Log (text)
+description: Decodes the default text layout of the access log of Envoy and Istio.
+priority: 34
+format: envoy-access-text
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: envoy
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - 'Z] "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[(?<ts>\d{4}-\d\d-\d\dT[\d:.]+Z)\] "(?:(?<m>[A-Z]+) (?<path>\S+) HTTP/[\d.]+|- - -)" (?<code>\d+) (?<flags>\S+) (?:[\w.{}-]+ )?(?:\S+ )?(?:"[^"]*" )?\d+ \d+ \d+ \S+ (?:\S+ )?"(?:-|(?<xff>[^"]*?)\[?(?<src>[0-9a-fA-F:.]+?)\]?(?::\d+)?)" "(?<ua>[^"]*)" "(?<rid>[^"]*)" "(?<vh>[^"]*)" "(?<up>[^"]*)"'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  http_method: m
+  request_path: path
+  status_code: code
+  timestamp: ts
+  attributes:
+    http_host: vh
+    user_agent: ua
+    request_id: rid
+    response_flags: flags
+    upstream_host: up

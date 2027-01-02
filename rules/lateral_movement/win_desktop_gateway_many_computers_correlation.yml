@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Account Opens Many Computers Through The Remote Desktop Gateway
+id: d6659a74-4a89-59fe-96ca-ddc99493e49a
+status: stable
+description: One account opened eight computers through the gateway within fifteen minutes. An attacker with its password looks around in the network.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.discovery
+    - attack.t1021.001
+    - attack.t1133
+correlation:
+    type: value_count
+    rules:
+        - 21e646e9-7315-538b-aaf2-c85bdecd2151 # win_desktop_gateway_connected
+    group-by:
+        - UserId
+    field: Resource
+    timespan: 15m
+    condition:
+        gte: 8
+    generate: true
+falsepositives:
+    - An administrator with a program that opens many connections

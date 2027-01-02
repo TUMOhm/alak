@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:04 V3910: OpenVPN (VPN-11, 198.51.100.4) HARD RESET V2, start negotiation
+Jan  2 10:00:05 V3910: [PPTP][@198.51.100.4] pppShutdown
+Jan  2 10:00:06 192.168.1.1 HQ: [IPSEC/IKE][Local][502:-][@198.51.100.4] IKE link established

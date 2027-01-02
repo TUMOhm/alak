@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2027-01-02T07:46:49.937Z pc1 api_audit - - - INFO  2027-01-02 07:46:49,742 clientType=External||userName=somchai||NutanixApiVersion=1.0||httpMethod=GET||restEndpoint=/v1/users/details||entityUuid=||queryParams=kind=admin||payload=

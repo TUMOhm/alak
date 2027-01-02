@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>ns-1: NetScreen device_id=ns-1  [Root]system-information-00536: IKE<192.0.2.7>: XAuth login was passed for gateway <dialup-gw>, username <somchai>, retry: 0, Client IP Addr<10.9.0.7>, IPPool name:<pool>, Session-Timeout:<0s>, Idle-Timeout:<0s>. (2027-01-02 09:10:11)

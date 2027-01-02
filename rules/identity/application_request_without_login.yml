@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request To The Interface Of An Application Refused
+id: 6b05d415-3e44-5c40-a44a-e2da88fa4511
+status: stable
+description: Gitea or Elasticsearch refused a request that had no sign-in or a wrong key; a single one is normal, and application_requests_refused_correlation counts them.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087
+
+logsource:
+    product: tumlog
+
+detection:
+    gitea:
+        logsource.product: 'gitea'
+        RequestPath|startswith: '/api/'
+        StatusCode:
+            - '401'
+            - '403'
+    elastic:
+        EventName: 'ELASTICSEARCH.AUDIT'
+        audit_action: 'anonymous_access_denied'
+    condition: gitea or elastic
+
+falsepositives:
+    - Monitoring without a key

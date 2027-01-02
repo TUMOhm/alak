@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Accounts From One Address Refused By The Remote Desktop Gateway
+id: 655ff822-fea6-5cfe-a1ae-a8ebb7237990
+status: stable
+description: Four accounts with a valid password came from one address to the gateway and may not use it. Somebody has a list of stolen passwords.
+level: high
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1133
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - 7377d288-2193-5b4a-8912-2cf7324247cc # win_desktop_gateway_refused
+    group-by:
+        - ClientIp
+    field: UserId
+    timespan: 30m
+    condition:
+        gte: 4
+    generate: true
+falsepositives:
+    - A training room behind one address

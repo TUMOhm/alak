@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^named(?:\[\d+\])?: |^\d\d-[A-Z][a-z]{2}-\d{4} [\d:.]+ )(?:[a-z0-9-]+: ){0,2}client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?query: (?<name>[^\s]+) (?<cls>[A-Z]+) (?<type>[A-Z0-9]+) (?<flags>[^\s]+)(?: \((?<dst>[0-9a-fA-F:.]+)\))?'
+  pattern: '(?:^(?:(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) [\w./-]+ (?:info|notice|warning|err|debug) )?named(?:\[\d+\])?: |^\d\d-[A-Z][a-z]{2}-\d{4} [\d:.]+ )(?:[a-z0-9-]+: ){0,2}client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?query: (?<name>[^\s]+) (?<cls>[A-Z]+) (?<type>[A-Z0-9]+)(?: (?<flags>[^\s(][^\s]*))?(?: \((?<dst>[0-9a-fA-F:.]+)\))?'
 
 mappings:
   keep_unmapped: false

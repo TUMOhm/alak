@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:01 ec1 mgmtd[25974]: nodejs@system action /cn/st2/action/orchestratorliveness succeeded params:orchestrator_state=1
+<134>Jan  2 10:00:02 ec1 mgmtd[25974]: CPU 0 TID 140: [mgmtd.INFO]: Event: /mgmtd/session/events/login
+<134>Jan  2 10:00:03 ec1 mgmtd[25974]: CPU 0 TID 140: [mgmtd.NOTICE]: Saving configuration file

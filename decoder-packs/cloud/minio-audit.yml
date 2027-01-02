@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: minio-audit
+version: "1.0.0"
+vendor: MinIO
+name: MinIO Audit
+description: Decodes the audit records of the object store MinIO: key, call, bucket, object and result.
+priority: 31
+format: minio-audit
+event_name: MINIO.API
+category: AuditTrail
+
+logsource:
+  product: minio
+  service: s3
+  category: audit
+
+match:
+  literals:
+    - '"deploymentid"'
+    - '"api"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: time
+  user_id: accessKey
+  client_ip: remotehost
+  attributes:
+    api_name: api.name
+    bucket: api.bucket
+    object_name: api.object
+    api_status: api.status
+    result_code: api.statusCode

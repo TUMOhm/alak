@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rspamd-task
+version: "1.0.0"
+vendor: Rspamd
+name: Rspamd Result
+description: Decodes the result that Rspamd writes for each mail: address, sender, action and a virus that was found.
+priority: 32
+format: rspamd-task
+event_name: MAIL.EVENT
+category: AuditTrail
+
+logsource:
+  product: rspamd
+  service: rspamd
+  category: mail
+
+match:
+  literals:
+    - 'rspamd_task_write_log'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:rspamd(?:\[\d+\])?: |[\d-]+ [\d:.]+ #\d+\([\w-]+\) )<\w*>; \w+; rspamd_task_write_log: id: <[^>]*>, (?:qid: <[^>]*>, )?ip: (?<src>[0-9a-fA-F:.]+),.*?from: <(?<from>[^>]*)>.*?\(default: [A-Z] \((?<act>[^)]*)\): \[(?<score>[-\d.]+)/(?:.*?_VIRUS\([^)]*\)\{(?<virus>[^;}]*))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  attributes:
+    device_action: act
+    sender: from
+    spam_score: score
+    malware_name: virus

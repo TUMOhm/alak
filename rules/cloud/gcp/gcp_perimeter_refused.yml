@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Fence Around Google Cloud Services Refused Somebody
+id: 5fba3c62-17a5-53ef-85f6-ca1b8007a3c0
+status: stable
+description: Somebody outside the service perimeter asked for data inside it and was refused.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.initial_access
+    - attack.t1530
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    s:
+        PayloadSanitized|contains: 'VpcServiceControlAuditMetadata'
+    v:
+        PayloadSanitized|re: '"violationReason"\s*:\s*"[A-Z]'
+    condition: gcp and s and v
+falsepositives:
+    - A new network of the company that nobody added yet

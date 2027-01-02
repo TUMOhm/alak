@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_MIDDLEWARE 1234 - - @cee:{"TNAUDIT": {"aid": "7f0c", "vers": {"major": 0, "minor": 1}, "addr": "192.0.2.6", "user": "somchai", "sess": "s1", "time": "2026-12-31 03:04:01.123456", "svc": "MIDDLEWARE", "svc_data": "{}", "event": "METHOD_CALL", "event_data": "{\"authenticated\": true, \"authorized\": true, \"method\": \"pool.scrub.update\", \"params\": [1], \"description\": \"Update pool scrub\"}", "success": true}}

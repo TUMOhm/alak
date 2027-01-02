@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Python Runs Coded Text From The Command Line
+id: 9533f251-ac68-5cc3-9367-ab6eea054628
+status: stable
+description: Python was given coded text on the command line, decoded it and ran it. So nobody sees in the command what it does.
+level: critical
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059.006
+    - attack.t1027.010
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bpy(?:thon)?[\d.w]*(?:\.exe)?["'']?\s(?:\s?-\w\s+)*\s?-c\s.{0,300}\bexec\s?\(.{0,120}(?:b64decode|b32decode|a85decode|b85decode|decodebytes|marshal\.loads|zlib\.decompress|fromhex)'
+    condition: start and command
+falsepositives:
+    - A deployment tool that ships its helper like this

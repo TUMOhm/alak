@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rsa-am-signin-failed
+version: "1.0.0"
+vendor: RSA
+name: RSA Authentication Manager Sign-in Failed
+description: Decodes refused sign-ins of RSA Authentication Manager (SecurID), name, address and reason.
+priority: 31
+format: rsa-am-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: rsa
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ',FAIL,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d{4}-\d\d-\d\d )?[\d:]+,\d+, ?(?<host>[^,]*), ?audit\.(?:runtime|admin)\.[\w.]+, ?[A-Z]+, ?[^,]*,[^,]*,(?<src>[^,]*),[^,]*,(?<act>AUTHN_LOGIN_EVENT|AUTH_PRINCIPAL_RESOLUTION|\w*AUTH\w*),\d+,FAIL,(?<why>\w*),(?:[^,]*,){4}(?<user>[^,]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    reason: why
+    event_type: act
+    client_address: src

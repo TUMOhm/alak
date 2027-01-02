@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fail2ban-ban
+version: "1.0.0"
+vendor: Fail2ban
+name: Fail2ban Ban
+description: Decodes addresses that fail2ban blocks and the name of the jail.
+priority: 31
+format: fail2ban-ban
+event_name: GUARD.BAN
+category: AuditTrail
+
+logsource:
+  product: fail2ban
+  service: guard
+  category: audit
+
+match:
+  literals:
+    - '] Ban '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\d-]+ [\d:,]+ |(?:fail2ban(?:\.actions|-server)?)(?:\[\d+\])?: )?(?:fail2ban\.actions *(?:\[\d+\])?: )?(?:\w+ +)?\[(?<jail>[\w.-]+)\] Ban (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    service_name: jail

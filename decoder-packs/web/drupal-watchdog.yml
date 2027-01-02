@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: drupal-watchdog
+version: "1.0.0"
+vendor: Drupal
+name: Drupal Log
+description: Decodes every other entry of the log of Drupal, kind, address, page and text.
+priority: 34
+format: drupal-watchdog
+event_name: CMS.EVENT
+category: AuditTrail
+
+logsource:
+  product: drupal
+  service: application
+  category: application
+
+match:
+  literals:
+    - '|http://'
+    - '|https://'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?https?://[^|]*\|\d{9,11}\|(?<type>[^|]*)\|(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\|(?<page>[^|]*)\|(?<ref>[^|]*)\|(?<uid>\d+)\|(?<link>[^|]*)\|(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  request_path: page
+  attributes:
+    event_type: type
+    message_text: text
+    actor_id: uid

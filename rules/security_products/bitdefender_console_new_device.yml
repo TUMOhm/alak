@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Bitdefender Console Opened From A New Device
+id: f536e6e9-192c-5ea7-8ef1-d44f276ecc8e
+status: stable
+description: Somebody signed in at the console of Bitdefender GravityZone from a device that was not seen there before.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    bd:
+        cef_vendor: 'Bitdefender'
+        cef_name: 'Login from new device'
+    condition: bd
+falsepositives:
+    - A new computer of an administrator

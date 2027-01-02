@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: junos-webapp-secure
+version: "1.0.0"
+vendor: Juniper
+name: Junos WebApp Secure Incident
+description: Decodes the security incidents of Junos WebApp Secure.
+priority: 40
+format: junos-webapp-secure
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: juniper
+  service: waf
+  category: ids
+
+match:
+  literals:
+    - '[mws-security-alert]'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?<host>[\w.-]+) )?\[\w+\]\[mws-security-alert\]\[[^\]]*\] MKS_Category="(?<cat>[^"]*)" MKS_Type="(?<name>[^"]*)" MKS_Severity="(?<risk>\d+)" (?:MKS_ProfileName="[^"]*" )?MKS_SrcIP="(?<src>[0-9a-fA-F:.]+)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    finding_severity: risk
+    client_address: src

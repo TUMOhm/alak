@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<22>Jan  5 09:10:11 mx-4 rspamd[444]: <ab12>; task; rspamd_task_write_log: id: <x@example.net>, ip: 198.51.100.93, from: <a@example.net>, (default: T (reject): [25.00/15.00] [CLAM_VIRUS(20.00){Win.Trojan.Agent;}]), len: 1000, time: 20ms, dns req: 1

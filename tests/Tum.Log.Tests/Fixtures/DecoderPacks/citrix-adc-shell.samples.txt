@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<133>Jan  2 09:10:11 adc-1 notice bash[86111]: nsroot on /dev/pts/1 shell_command="ls"

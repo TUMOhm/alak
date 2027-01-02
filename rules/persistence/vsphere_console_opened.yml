@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Console Of A Virtual Machine Opened In vCenter
+id: f46093a0-0557-5330-9921-76c49a63d513
+status: stable
+description: Somebody opened the screen of a virtual machine through vCenter, without the sign-in of the network. Look at it if the machine is a domain controller.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type:
+            - 'vim.event.VmAcquiredTicketEvent'
+            - 'vim.event.VmAcquiredMksTicketEvent'
+            - 'vim.event.VmRemoteConsoleConnectedEvent'
+    condition: event
+
+falsepositives:
+    - An administrator at work

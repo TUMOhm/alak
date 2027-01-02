@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-stealthwatch-alarm
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Stealthwatch Alarm
+description: Decodes alarms of Cisco Stealthwatch (Secure Network Analytics) about traffic that is not ordinary.
+priority: 31
+format: cisco-stealthwatch-alarm
+event_name: NDR.ALERT
+category: AuditTrail
+
+logsource:
+  product: stealthwatch
+  service: ndr
+  category: ids
+
+match:
+  literals:
+    - 'Stealthwatch|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?Stealthwatch\|[\d.]+\|(?<id>\d+)\|[^|]*\|src=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\|dst=(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])?\|dstPort=(?<dpt>\d*)\|proto=\d*\|msg=(?<msg>[^|]*)\|(?:fullmessage=[^|]*\|)?start=[^|]*\|end=[^|]*\|cat=(?<cat>[^|]*)\|'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  attributes:
+    finding_id: id
+    finding_type: cat
+    finding_title: msg

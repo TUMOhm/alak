@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloud Web Filter Recognised An Attack And Let It Through
+id: 1feb3612-94de-505c-860c-fb38afddcc78
+status: stable
+description: AWS WAF, Cloudflare, Azure Front Door or Google Cloud Armor recognised an attack on a web site but only wrote it down.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'waf'
+        attack_kind|re: '\S'
+    cf:
+        logsource.product: 'cloudflare'
+        logsource.service: 'waf'
+        waf_source:
+            - 'waf'
+            - 'firewallManaged'
+            - 'owasp'
+        rule_msg|re: '\S'
+    open:
+        device_action|re: '(?i)^(?:allow|count|log|simulate|skip|bypass)'
+    frontdoor:
+        logsource.product: 'azure'
+        logsource.service: 'waf'
+        rule_msg|re: '(?i)-(?:SQLI|XSS|RCE|LFI|RFI|PHP|NODEJS|JAVA|FIX|WebShells)-\d+$'
+    armor:
+        logsource.product: 'gcp'
+        noted_attack_kind|re: '\S'
+        noted_action: 'DENY'
+    condition: (aws or cf) and open or (frontdoor and open) or armor
+falsepositives:
+    - A rule that is being tried out

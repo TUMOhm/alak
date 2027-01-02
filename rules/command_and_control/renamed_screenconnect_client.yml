@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: ScreenConnect Client Runs Under Another Name
+id: 91c10d12-6229-5ba9-bb02-4b9f59ebf8c4
+status: stable
+description: A program outside the folder of ScreenConnect starts with the connection parameters of a ScreenConnect guest. Intruders rename the client, for example to WindowsUpdate, so that it does not stand out (seen with CVE-2026-84869).
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1219
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    parameters:
+        CommandLine|re: '(?i)[?&"]e=(?:Access|Support)&y=Guest&h=[\w.-]{1,120}&p=\d{1,5}&'
+    own_name:
+        Image|contains: 'ScreenConnect'
+    condition: parameters and not own_name
+falsepositives:
+    - A client that a support company gave its own name

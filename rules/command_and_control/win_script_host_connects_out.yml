@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Host Connects To The Internet
+id: 16281a9f-6882-59ba-bff7-3638e65e2d55
+status: stable
+description: A script in VBScript or JScript opened a connection to the internet. Scripts in mail attachments fetch the real malware like this.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.execution
+    - attack.t1059.005
+    - attack.t1071.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '3'
+        provider: 'Microsoft-Windows-Sysmon'
+    script:
+        Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+        Initiated: 'true'
+    filter_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '127.0.0.0/8'
+            - '169.254.0.0/16'
+            - '224.0.0.0/4'
+            - '::1/128'
+            - 'fe80::/10'
+            - 'fc00::/7'
+    condition: event and script and not filter_inside
+falsepositives:
+    - Old company scripts that talk to a web service; leave out its address

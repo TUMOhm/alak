@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-umbrella-audit
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Umbrella administration
+description: Decodes the administration log of Cisco Umbrella, exported as CSV.
+priority: 33
+format: cisco-umbrella-audit
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: umbrella
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '","create","'
+    - '","update","'
+    - '","delete","'
+    - '","Create","'
+    - '","Update","'
+    - '","Delete","'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^"[^"]*","(?<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)","(?<user>[^"]*)","[^"]*","(?<type>[^"]*)","(?<act>\w+)","(?<src>[0-9a-fA-F:.]*)","(?<old>[^"]*)","(?<new>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: src
+  user_id: user
+  attributes:
+    operation: act
+    target_type: type
+    old_value: old
+    new_value: new

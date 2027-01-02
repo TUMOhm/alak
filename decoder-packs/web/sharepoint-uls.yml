@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sharepoint-uls
+version: "1.0.0"
+vendor: Microsoft
+name: SharePoint Trace Log
+description: Decodes the trace log (ULS) of SharePoint Server, process, area, category, level and text.
+priority: 31
+format: sharepoint-uls
+event_name: SHAREPOINT.TRACE
+category: AuditTrail
+
+logsource:
+  product: sharepoint
+  service: trace
+  category: application
+
+match:
+  literals:
+    - 'SharePoint Foundation'
+    - 'SharePoint Server'
+    - 'Web Content Management'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?\d\d/\d\d/\d{4} [\d:.]+\*? *\t(?<proc>[\w.]+) \((?:[\w.-]+:)?0x[0-9A-Fa-f]+\) *\t0x[0-9A-Fa-f]+ *\t(?<area>[^\t]*?) *\t(?<cat>[^\t]*?) *\t(?<id>\w+) *\t(?<lvl>\w+) *\t(?<text>[^\t]*)'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    Image: proc
+    component: area
+    event_type: cat
+    event_id: id
+    message_level: lvl
+    message_text: text

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 lb-1 info tmm[1286]: 23003142 "","192.0.2.5","lb-1","","","","Virtual Server","/Common/vs_web","/Common/ipi-all","203.0.113.9","192.0.2.20","47707","443","/Common/ext","TCP","0","scanners,windows_exploits","Accept","custom_category"

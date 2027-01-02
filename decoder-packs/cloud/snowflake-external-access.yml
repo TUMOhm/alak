@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: snowflake-external-access
+version: "1.0.0"
+vendor: Snowflake
+name: Snowflake Outside Access
+description: Decodes which outside addresses a program in Snowflake asked for.
+priority: 32
+format: snowflake-external-access
+category: AuditTrail
+
+logsource:
+  product: snowflake
+  service: external_access
+  category: audit
+
+match:
+  literals:
+    - '"HOSTNAMES"'
+    - '"QUERY_ID"'
+    - '"STATUS"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: START_TIME
+  user_id: USER_NAME
+  attributes:
+    action_result: STATUS
+    outside_host: HOSTNAMES

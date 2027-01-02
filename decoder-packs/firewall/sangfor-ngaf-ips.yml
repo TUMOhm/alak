@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sangfor-ngaf-ips
+version: "1.0.0"
+vendor: Sangfor
+name: Sangfor NGAF Intrusion
+description: Decodes the intrusion prevention lines of Sangfor NGAF.
+priority: 30
+format: sangfor-ngaf-ips
+event_name: IDS.NOTICE
+category: SecurityThreat
+
+logsource:
+  product: sangfor
+  service: ngaf
+  category: ids
+
+match:
+  literals:
+    - 'vulnerability name'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:fwlog(?:\[\d+\])?: )?Log [Tt]ype: ?(?<type>[^,]+), ?policy name: ?(?<rule>[^,]*), ?vulnerability ID: ?(?<sid>\d+), ?vulnerability name: ?(?<name>[^,]*), ?src IP: ?(?<src>[0-9a-fA-F:.]+), ?src port: ?(?<spt>\d+), ?dst IP: ?(?<dst>[0-9a-fA-F:.]+), ?dst port: ?(?<dpt>\d+)(?:, ?protocol: ?(?<proto>\w+))?(?:, ?attack type: ?[^,]*)?(?:, ?threat level: ?(?<sev>\w+))?(?:, ?action: ?(?<act>\w+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  severity: sev
+  action: act
+  attributes:
+    attack_name: name
+    device_action: act
+    signature_id: sid
+    rule_name: rule
+    log_type: type

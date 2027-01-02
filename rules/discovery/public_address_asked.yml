@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Or Unknown Program Asks For The Public Address
+id: 487e3a24-cb35-5769-ac25-63b8d0c7b883
+status: stable
+description: A script, or a program from a user folder, asked a public service for the internet address and the place of this computer. Malware does this first, to learn whom it has reached.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1016
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    address:
+        PayloadSanitized|re: '(?i)\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|DownloadString|nslookup|certutil|bitsadmin)\b.{0,200}\b(api(64|6)?\.ipify\.org|ipinfo\.io|icanhazip\.com|ifconfig\.(me|co)|ip-api\.com|checkip\.(amazonaws\.com|dyndns\.org)|ident\.me|myexternalip\.com|wtfismyip\.com|ipecho\.net|api\.myip\.com|freegeoip\.app|geoiplookup\.io|whatismyipaddress\.com)'
+    dns:
+        EventID: '22'
+        QueryName|re: '(?i)^(api(64|6)?\.ipify\.org|ipinfo\.io|icanhazip\.com|ifconfig\.(me|co)|ip-api\.com|checkip\.(amazonaws\.com|dyndns\.org)|ident\.me|myexternalip\.com|wtfismyip\.com|ipecho\.net|api\.myip\.com|freegeoip\.app|geoiplookup\.io|whatismyipaddress\.com)$'
+        Image|re: '(?i)(\\(Users|Temp|Tmp|ProgramData|Public)\\|\\(powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|msbuild)\.exe$)'
+    filter_browser:
+        Image|re: '(?i)\\(chrome|msedge|msedgewebview2|firefox|brave|opera|vivaldi|iexplore|safari|slack|teams|ms-teams|discord|zoom|signal|telegram)\.exe$'
+    condition: (source and address) or (dns and not filter_browser)
+falsepositives:
+    - Scripts for changing internet addresses, and small network tools

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bluecat-dns-query
+version: "1.0.0"
+vendor: BlueCat
+name: BlueCat DNS Query
+description: Decodes the questions of clients that BlueCat Integrity name servers send as dnstap records.
+priority: 32
+format: bluecat-dns-query
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: bluecat
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - '"dnstap"'
+    - '"ClientQuery"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^\{ *"sourceId" ?:.*?"sourceAddress" ?: ?"(?<src>[0-9a-fA-F:.]+)",.*?"ClientQuery",.*?"responseAddress" ?: ?"(?<dst>[0-9a-fA-F:.]+)",.*?"domainName" ?: ?"(?<name>[^"]*?)\.?",.*?"questionType" ?: ?"(?<type>\w+)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  attributes:
+    dns_query: name
+    dns_type: type

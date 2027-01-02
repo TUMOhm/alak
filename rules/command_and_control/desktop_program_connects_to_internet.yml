@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program On The Desktop Or In Downloads Connects To The Internet
+id: ae20e41f-5b42-5505-8269-4a21454afa22
+status: stable
+description: A program that was never installed, but lies on the desktop, in the downloads or among the documents, connected to an address on the internet. Installers and portable tools do this; it is kept as context.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071
+logsource:
+    product: windows
+detection:
+    connection:
+        EventID: '3'
+        Image|re: '(?i)^[A-Z]:\\(Users\\[^\\]+\\(Desktop|Downloads|Documents|Music|Videos|Pictures)|Users\\Public|Temp|Perflogs)\\'
+        DestinationIp|re: '^(?!(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|23\d\.|255\.|0\.))\d+\.\d+\.\d+\.\d+$'
+    condition: connection
+falsepositives:
+    - Installers and portable tools

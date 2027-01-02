@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Registry File Of A User Written Outside The Profiles
+id: 9f8ec8ad-9785-5a8b-801c-7dba16f3fa96
+status: stable
+description: A program made a file named like the personal part of the registry of a user in another place. Attacks on the profile service prepare such a file, and thieves copy it.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1068
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    name:
+        TargetFilename|re: '(?i)\\(?:ntuser|usrclass)\.(?:dat|man)$'
+    filter_profiles:
+        TargetFilename|re: '(?i)\\(?:Users|Documents and Settings|ServiceProfiles|systemprofile|Windows\.old|\$WINDOWS\.~BT|Profiles?\$?|UPD|Containers|WinSxS|HarddiskVolumeShadowCopy\d{1,4})\\'
+    filter_program:
+        Image|re: '(?i)(?:\\(?:svchost|TiWorker|robocopy|veeam\w*|msiexec|docker\w*|vmcompute|frxsvc|SetupHost)\.exe|^System)$'
+    condition: event and name and not 1 of filter_*
+falsepositives:
+    - Backup and migration programs

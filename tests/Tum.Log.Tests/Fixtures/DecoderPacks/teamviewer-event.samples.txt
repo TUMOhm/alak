@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"Timestamp":"2026-12-31T10:00:00Z","EventName":"Participant left session","EventType":"Session","Username":"user_9","EventDetails":[{"OldValue":"","NewValue":"100","PropertyName":"ParticipantId"}],"Computer":"pc7","EventId":351}

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Found Serious Holes In A Container Image
+id: dabea1ee-99d1-56d8-97b9-c3a8bb43822f
+status: stable
+description: The scan of a container image in the registry of AWS reports critical or high findings.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.003
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains: '"DescribeImageScanFindings"'
+    severe:
+        PayloadSanitized|re: '"(CRITICAL|HIGH)"\s*:\s*[1-9]|"severity"\s*:\s*"(CRITICAL|HIGH)"'
+    condition: aws and selection and severe
+falsepositives:
+    - Images that nobody starts

@@ -9,7 +9,8 @@ import { ADMIN_PASSWORD, signIn } from './helpers';
 test('an alert marked as not an attack stays away for that computer and program only, until it is undone', async ({ page }) => {
   await signIn(page, 'admin', ADMIN_PASSWORD);
   const token = await page.evaluate(() => localStorage.getItem('tum_siem_token'));
-  const host = `silence-${Date.now()}`;
+  // Not the 13 digits themselves: one in ten is a valid Thai ID number, which the server masks.
+  const host = `silence-${Date.now().toString(36)}`;
   const program = `/opt/${host}/bash`;
 
   // Critical, and often enough to be among the three that the overview lists.

@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request Filled With One Odd Character
+id: 1872d0e1-ab42-597e-952b-a4cf7d3dae34
+status: stable
+description: The content of a request is one special character, over and over. Programs that change small letters into capitals make the text longer there and write past their memory if they did not expect it.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+logsource:
+    category: webserver
+detection:
+    selection:
+        post_body|re: '(?:\\xdf){16}|(?:\\xc3\\x9f){16}|\u00df{16}'
+    condition: selection
+falsepositives:
+    - Binary uploads with long equal parts

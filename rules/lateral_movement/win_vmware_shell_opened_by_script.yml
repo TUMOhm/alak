@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Opens The Shell Of VMware Servers
+id: f69b05e5-16ae-5b36-bfa2-0ae4b6060c4d
+status: stable
+description: A PowerCLI script started the shell or SSH on VMware servers. Ransomware groups do it on all servers at once, right before they encrypt the virtual computers.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.defense_evasion
+    - attack.t1021.004
+    - attack.t1059.012
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'VMHostService'
+        CommandLine|re:
+            - '(?i)Get-VMHostService\b.{0,300}TSM(?:-SSH)?\b.{0,200}Start-VMHostService'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'VMHostService'
+        ScriptBlockText|re:
+            - '(?i)Get-VMHostService\b.{0,300}TSM(?:-SSH)?\b.{0,200}Start-VMHostService'
+    condition: (start and command) or script
+falsepositives:
+    - An administrator who repairs a server

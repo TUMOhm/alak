@@ -67,6 +67,11 @@ public sealed class LinuxAndKubernetesFieldTests
     [InlineData("SERVICE_STOP", "pid=1 uid=0 auid=4294967295 msg='unit=example-agent comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'", "SERVICE.STOP", "service_name=example-agent;result=success;Image=/usr/lib/systemd/systemd")]
     [InlineData("SERVICE_START", "pid=1 uid=0 msg='unit=example-agent res=success'", "SERVICE.START", "service_name=example-agent")]
     [InlineData("DAEMON_END", "op=terminate auid=1000 uid=0 pid=8801 res=success", "AUDIT.DAEMON_END", "operation=terminate;ProcessId=8801;login_user=1000")]
+    [InlineData("UNKNOWN[1339]", "module=verity op=verify-data dev=7:0 sector=100 res=0", "AUDIT.DM_EVENT", "module=verity;operation=verify-data;result=0")]
+    [InlineData("UNKNOWN[1420]", "ipe_op=EXECUTE ipe_hook=BPRM_CHECK enforcing=1 pid=5 comm=\"bash\" path=\"/tmp/a\" rule=\"DEFAULT action=DENY\"", "AUDIT.IPE_ACCESS", "TargetFilename=/tmp/a;policy_rule=DEFAULT action=DENY")]
+    [InlineData("UNKNOWN[1999]", "pid=5 op=new res=1", "AUDIT.UNKNOWN[1999]", "operation=new")]
+    [InlineData("INTEGRITY_DATA", "pid=5 uid=0 auid=1000 op=appraise_data cause=invalid-signature comm=\"bash\" name=\"/tmp/a\" res=0", "AUDIT.INTEGRITY_DATA", "reason=invalid-signature;object_name=/tmp/a")]
+    [InlineData("SOFTWARE_UPDATE", "pid=5 uid=0 auid=1000 msg='op=install sw=\"tool-1.0-1.noarch\" sw_type=rpm key_enforce=0 gpg_res=0 exe=\"/usr/bin/rpm\" res=success'", "AUDIT.SOFTWARE_UPDATE", "package=tool-1.0-1.noarch;signature_good=0;operation=install")]
     [InlineData("DEL_USER", "pid=9 uid=0 auid=1000 msg='op=delete-user acct=\"backup2\" exe=\"/usr/sbin/userdel\" res=success'", "AUDIT.DEL_USER", "target_user=backup2;operation=delete-user")]
     public void Services_And_The_Audit_Daemon_Are_Read(string type, string body, string eventName, string fields)
     {
@@ -174,11 +179,11 @@ public sealed class LinuxAndKubernetesFieldTests
 
     // ---------------- Kubernetes ----------------
 
-    private static DecodedLogResult Kubernetes(string request, string more = "")
+    private static DecodedLogResult Kubernetes(string request, string more = "", string user = "dev")
     {
         DecodedLogResult result = Pipeline.Decode("{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Request\",\"auditID\":\"1\",\"stage\":\"ResponseComplete\",\"verb\":\"create\",\"user\":{\"username\":\"dev\"}," +
             "\"sourceIPs\":[\"192.0.2.50\"],\"objectRef\":{\"resource\":\"pods\",\"namespace\":\"shop\",\"name\":\"p\"}," + more + "\"responseStatus\":{\"code\":201},\"requestObject\":" + request + "}");
-        Assert.Equal(("KubernetesAuditDecoder", "dev", "192.0.2.50"), (result.DecoderName, result.UserId, result.ClientIp));
+        Assert.Equal(("KubernetesAuditDecoder", user, "192.0.2.50"), (result.DecoderName, result.UserId, result.ClientIp));
         return result;
     }
 
@@ -196,11 +201,46 @@ public sealed class LinuxAndKubernetesFieldTests
             (Field(result, "k8s_privileged"), Field(result, "k8s_host_pid"), Field(result, "k8s_host_network"), Field(result, "k8s_host_path"), Field(result, "k8s_added_capabilities")));
     }
 
+    [Theory]
+    [InlineData("[{\"apiGroups\":[\"*\"],\"resources\":[\"*\"],\"verbs\":[\"*\"]}]", "true")]
+    [InlineData("[{\"resources\":[\"pods\"],\"verbs\":[\"*\"]},{\"resources\":[\"*\"],\"verbs\":[\"get\"]}]", null)]
+    [InlineData("[1,{\"resources\":\"*\",\"verbs\":\"*\"}]", null)]
+    public void A_Role_That_May_Do_Everything_Is_Marked(string rules, string? expected) =>
+        Assert.Equal(expected, Field(Kubernetes("{\"rules\":" + rules + "}"), "k8s_role_allows_all"));
+
     [Fact]
     public void The_Role_Of_A_Binding_And_The_User_Acted_As_Are_Fields()
     {
         DecodedLogResult result = Kubernetes("{\"roleRef\":{\"kind\":\"ClusterRole\",\"name\":\"cluster-admin\"}}", "\"impersonatedUser\":{\"username\":\"system:admin\"},");
         Assert.Equal(("cluster-admin", "system:admin"), (Field(result, "k8s_role_ref"), Field(result, "k8s_impersonated_user")));
+    }
+
+    [Fact]
+    public void The_Groups_Of_The_User_Acted_As_Are_A_Field()
+    {
+        DecodedLogResult result = Kubernetes("{}", "\"impersonatedUser\":{\"username\":\"a@example.com\",\"groups\":[\"system:masters\",5,\"x\"]},");
+        Assert.Equal("system:masters,x", Field(result, "k8s_impersonated_groups"));
+    }
+
+    [Theory]
+    [InlineData("allow", "AUTH.LOGIN")]
+    [InlineData("deny", "AUTH.FAILED")]
+    public void A_Sign_In_To_OpenShift_Is_Read(string decision, string eventName)
+    {
+        DecodedLogResult result = Kubernetes("{}", "\"annotations\":{\"authentication.openshift.io/decision\":\"" + decision + "\",\"authentication.openshift.io/username\":\"somchai\"},", "somchai");
+        Assert.Equal((eventName, "somchai"), (result.EventName, result.UserId));
+    }
+
+    /// <summary>Azure wraps the event into properties.log: as an object, or as text.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_Event_In_The_Envelope_Of_Azure_Is_Read(bool asText)
+    {
+        const string Event = "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"stage\":\"ResponseComplete\",\"verb\":\"get\",\"user\":{\"username\":\"dev\"},\"objectRef\":{\"resource\":\"pods\"}}";
+        string log = asText ? "\"" + Event.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"" : Event;
+        DecodedLogResult result = Pipeline.Decode("{\"category\":\"kube-audit-admin\",\"properties\":{\"log\":" + log + ",\"pod\":\"p\"}}");
+        Assert.Equal(("KubernetesAuditDecoder", "K8S.AUDIT.GET", "dev"), (result.DecoderName, result.EventName, result.UserId));
     }
 
     [Theory]
@@ -213,6 +253,22 @@ public sealed class LinuxAndKubernetesFieldTests
     public void Ordinary_Or_Odd_Requests_Have_None_Of_These_Fields(string request) =>
         Assert.DoesNotContain(Kubernetes(request).ExtractedFields.Keys, k => k.StartsWith("k8s_host", StringComparison.Ordinal) ||
             k is "k8s_privileged" or "k8s_added_capabilities" or "k8s_role_ref" or "k8s_impersonated_user");
+
+    [Theory]
+    [InlineData("{\"spec\":{\"type\":\"NodePort\"}}", "k8s_service_type", "NodePort")]
+    [InlineData("{\"metadata\":{\"labels\":{\"pod-security.kubernetes.io/enforce\":\"privileged\"}}}", "k8s_pod_guard", "privileged")]
+    [InlineData("{\"metadata\":{\"annotations\":{\"nginx.ingress.kubernetes.io/server-snippet\":\"x\"}}}", "k8s_ingress_snippet", "true")]
+    [InlineData("{\"spec\":{\"containers\":[{\"image\":\"b:1\"}],\"initContainers\":[{\"image\":\"a:1\"}]}}", "k8s_image", "a:1,b:1")]
+    [InlineData("{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"image\":\"a:1\"},{\"image\":5}]}}}}", "k8s_image", "a:1")]
+    [InlineData("{\"reason\":\"Pulling\",\"message\":\"Pulling image \\\"a:1\\\"\"}", "k8s_image", "a:1")]
+    public void The_Type_Of_A_Service_And_The_Images_Are_Fields(string request, string field, string expected) =>
+        Assert.Equal(expected, Field(Kubernetes(request), field));
+
+    [Theory]
+    [InlineData("{\"spec\":{\"type\":5},\"message\":\"Pulling image \\\"\"}")]
+    [InlineData("{\"spec\":{\"containers\":[{\"image\":null}]},\"message\":\"Pulled\"}")]
+    public void Odd_Services_And_Images_Have_None_Of_These_Fields(string request) =>
+        Assert.DoesNotContain(Kubernetes(request).ExtractedFields.Keys, k => k is "k8s_service_type" or "k8s_image");
 
     [Fact]
     public void Many_Containers_Cannot_Hide_The_Setting_That_Matters()

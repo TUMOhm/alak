@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Foreign Single Sign-on Added To Google
+id: 0f5b31d8-9969-5f34-9877-43be87447cd2
+status: stable
+description: A profile for single sign-on with another provider was added or changed for the whole organisation. Its owner can sign in as any person.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1484.002
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    m:
+        protoPayload.methodName|contains:
+            - 'inboundSsoProfileCreated'
+            - 'inboundSsoProfileUpdated'
+    condition: gcp and m
+falsepositives:
+    - A planned change of the identity provider

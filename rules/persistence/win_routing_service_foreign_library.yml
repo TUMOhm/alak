@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Routing Service Told To Load A Foreign Library
+id: 970474ad-34dc-5e05-976a-9e3660893552
+status: stable
+description: The Windows routing service is told to load a library that is not its own. The service runs with the rights of the system, so the library does too.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1112
+    - attack.t1574
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    value:
+        TargetObject|re: '(?i)\\Services\\RemoteAccess\\RouterManagers\\[^\\]+\\DLLPath$'
+    filter_windows:
+        Details|re: '(?i)\\System32\\(iprtrmgr|ipxrtmgr)\.dll$'
+    condition: event and value and not filter_windows
+falsepositives:
+    - None known

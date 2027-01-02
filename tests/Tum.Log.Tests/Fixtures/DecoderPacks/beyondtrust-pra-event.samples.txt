@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 10:00:00 pra1 BG: site=pra.example.com;when=1798700525;who=Somchai (somchai@example.com);who_ip=192.0.2.6;event=setting_viewed;old_api=0

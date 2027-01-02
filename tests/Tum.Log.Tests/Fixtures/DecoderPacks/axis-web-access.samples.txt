@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<29>Dec 31 10:00:00 cam1 httpd[22254]: somchai from 192.0.2.6 /axis-cgi/mjpg/video.cgi GET 200

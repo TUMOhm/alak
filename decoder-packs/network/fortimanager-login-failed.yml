@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortimanager-login-failed
+version: "1.0.0"
+vendor: Fortinet
+name: Fortinet FortiManager and FortiAnalyzer Sign-in Failed
+description: Decodes refused sign-ins on FortiManager and FortiAnalyzer.
+priority: 31
+format: fortimanager-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' device_id=F'
+    - 'login failed'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:logver=\S+ )?date=(?<d>[\d-]+) time=(?<t>[\d:]+)(?: tz="?(?<z>[+-]\d+)"?)? devname="?(?<host>[^ "]+)"? device_id=F\S+ log_id=(?<id>\d+) type=\w+ subtype=\w+ pri=\w+(?: desc="[^"]*")? user="(?<user>[^"]*)"(?: userfrom="[^"(]*(?:\((?<src>[0-9a-fA-F:.]+)\))?[^"]*")? msg="(?<why>[^"]*login failed[^"]*)"'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  timestamp: d+t+z
+  attributes:
+    client_address: src
+    log_id: id
+    reason: why

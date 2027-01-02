@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Shell On Windows Opens A Connection By Itself
+id: c82a3ac2-347f-542e-bb06-2b9784bee7aa
+status: stable
+description: The Linux part of Windows was told to open a connection to another computer from the shell itself. That gives a remote person a shell or carries a file out.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1059.004
+    - attack.t1202
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:bash|wsl|wslc)(?:\.exe)?"?\s.{0,200}(?:/dev/(?:tcp|udp)/\S+/\d{1,5}|\bsocat\b.{0,120}\bexec:|\bnc(?:at)?\s.{0,60}-[ec]\s*/?(?:bin/)?(?:ba)?sh)'
+    condition: start and command
+falsepositives:
+    - None known

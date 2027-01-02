@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forgerock-audit
+version: "1.0.0"
+vendor: Ping Identity
+name: ForgeRock audit
+description: Reads what was changed in the ForgeRock identity cloud.
+priority: 31
+format: forgerock-audit
+event_name: FORGEROCK.AUDIT
+category: AuditTrail
+
+logsource:
+  product: forgerock
+  service: audit
+
+match:
+  literals:
+    - '"topic":"config"'
+    - '"topic": "config"'
+    - '"topic":"activity"'
+    - '"topic": "activity"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: payload.userId
+  attributes:
+    audit_action: payload.operation
+    target: payload.objectId
+    record_type: payload.topic
+    event_kind: payload.eventName
+    password_changed: payload.passwordChanged
+    result: payload.status

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Or Shell Of The vCenter Appliance Switched On
+id: 5a0ca714-345b-535f-abfc-70b0f75df891
+status: stable
+description: Somebody switched on SSH, the shell or the console of the vCenter appliance through its own page or interface. The group UNC5221 did this to put its door there.
+level: medium
+tags:
+    - attack.persistence
+    - attack.lateral_movement
+    - attack.t1021.004
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'com.vmware.appliance.access.'
+            - 'appliance.version1.access.'
+    change:
+        PayloadSanitized|re: '(?i)access\.(?:ssh|shell|consolecli|dcui)\.set\b.{0,80}(?:true|enabled)'
+    request:
+        PayloadSanitized|re: '(?i)\sPUT /(?:rest|api)/appliance/access/(?:ssh|shell|consolecli|dcui)\b.{0,20}\s20[04]\b'
+    condition: (event and change) or request
+
+falsepositives:
+    - A support engineer of VMware

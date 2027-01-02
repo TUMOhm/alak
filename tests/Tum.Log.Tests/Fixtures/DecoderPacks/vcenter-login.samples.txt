@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2026-12-31T03:04:01.123456+00:00 vc1 vpxd 4411 - -  Event [110212] [1-1] [2026-12-31T03:04:01.100000Z] [vim.event.UserLoginSessionEvent] [info] [EXAMPLE\somchai] [] [110212] [User EXAMPLE\somchai@192.0.2.6 logged in as Mozilla/5.0]

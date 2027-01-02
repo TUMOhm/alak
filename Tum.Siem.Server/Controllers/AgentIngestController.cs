@@ -360,10 +360,7 @@ public sealed class AgentIngestController : ControllerBase
             }
 
             entry.Attributes = attributes;
-            var payload = new StringBuilder(entry.PayloadSanitized);
-            AppendMetadataField(payload, "agentId", agent.AgentId);
-            AppendMetadataField(payload, "sourcePath", submitted.SourcePath);
-            entry.PayloadSanitized = payload.ToString();
+            // The line stays as it was written: a path such as /var/log/nginx/access.log behind it looked like an attack in the request.
             return entry;
         }
 
@@ -397,7 +394,9 @@ public sealed class AgentIngestController : ControllerBase
         AppendMetadataField(payloadBuilder, "yaraTags", JoinBounded(submitted.YaraTags, MaxYaraTags));
 
         var nativeAttributes = BuildKernelSensorAttributes(eventName, submitted.SourcePath, submitted.Message)
-            ?? BuildNativeLogSourceAttributes(eventName, submitted.SourcePath, isFimEvent);
+            ?? BuildNativeLogSourceAttributes(eventName, submitted.SourcePath, isFimEvent)
+            ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        nativeAttributes[TumLogAttributes.Hostname] = agent.Hostname;   // rules that count per computer group by it, as for a log line
 
         return new TumLogEntry
         {

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: clavister-drop
+version: "1.0.0"
+vendor: Clavister
+name: Clavister Packet Dropped
+description: Decodes the packets that the rules of a Clavister firewall dropped.
+priority: 40
+format: clavister-drop
+event_name: FIREWALL.ACTION.BLOCK
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: clavister
+  service: ngfw
+  category: firewall
+
+match:
+  literals:
+    - 'event=ruleset_drop_packet'
+    - 'event=ruleset_reject_packet'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?:\[[^\]]*\] )?(?:EFW: )?(?<cat>[A-Z]+): prio=(?<lvl>\d) id=\d+ rev=\d+ event=(?<name>\w+)(?: action=(?<act>drop|reject))?(?: .*?rule=(?<rule>\S+))?(?: .*?ipproto=(?<proto>\w+))? .*?srcip=(?<src>[0-9a-fA-F:.]+)(?: \w*srcport=(?<spt>\d+))?.*?destip=(?<dst>[0-9a-fA-F:.]+)(?: \w*destport=(?<dpt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    event_type: name
+    rule_name: rule
+    client_address: src

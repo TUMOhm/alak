@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: qradar-offense
+version: "1.0.0"
+vendor: IBM
+name: IBM QRadar Offense
+description: Decodes offenses of IBM QRadar, weight, state, cause and number of events.
+priority: 30
+format: qradar-offense
+event_name: SIEM.OFFENSE
+category: SecurityThreat
+
+logsource:
+  product: qradar
+  service: offense
+  category: ids
+
+match:
+  literals:
+    - '"offense_source"'
+    - '"offense_type"'
+    - '"magnitude"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    finding_title: description
+    threat_score: magnitude
+    finding_severity: severity
+    alert_status: status
+    finding_type: categories.0
+    target: offense_source

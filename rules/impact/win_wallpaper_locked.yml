@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Can No Longer Change The Desktop Picture
+id: ce1190c2-0cd7-5a2a-92f9-653520930b9c
+status: stable
+description: A shell or registry tool forbids changing the desktop picture. Blackmailers do this so that their message stays on the screen. Companies set it by group policy.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1491.001
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    value:
+        TargetObject|endswith: '\Policies\ActiveDesktop\NoChangingWallPaper'
+    filter_policy:
+        Image|endswith: '\svchost.exe'
+    condition: event and value and not filter_policy
+falsepositives:
+    - Scripts that set up company computers

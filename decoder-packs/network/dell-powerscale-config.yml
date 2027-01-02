@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-powerscale-config
+version: "1.0.0"
+vendor: Dell
+name: Dell PowerScale Configuration
+description: Decodes changes of the settings of a Dell PowerScale (Isilon) storage system: account, call and content.
+priority: 31
+format: dell-powerscale-config
+event_name: POWERSCALE.CONFIG
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: powerscale
+  category: audit
+
+match:
+  literals:
+    - 'audit_config'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^audit_config: .*?"payload": ?\{(?:"user": ?\{"token": ?\{.*?"SID": ?"(?<user>[^"]*)".*?(?:"client": ?"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])".*?)?\}+, ?)?"uri": ?"(?<uri>[^"]*)", ?"method": ?"(?<op>[A-Z]+)"(?<body>.*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    operation: op
+    api_path: uri
+    api_body: body

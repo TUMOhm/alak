@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arista-event
+version: "1.0.0"
+vendor: Arista
+name: Arista EOS Message
+description: Decodes messages of the agents of Arista EOS switches.
+priority: 39
+format: arista-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: arista
+  service: eos
+  category: network
+
+match:
+  literals:
+    - ': %'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?<app>Aaa|Acl|Arp|Bfd|Bgp|Cli|Dot1x|Ebra|Fru|Ira|Isis|Lacp|Lag|Lldp|Mlag|Ntp|Ospf3?|PortSec|PowerManager|ProcMgr[\w-]*|Rib|Snmp|Stp\w*|SuperServer|Xcvr\w*|[A-Z][a-z]+Agent): (?:\d+: )?%(?<fac>[A-Z][A-Z0-9_]*)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+): (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  application_name: app
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_name: mn
+    message_text: text

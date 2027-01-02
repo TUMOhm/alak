@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Control Of Programs Refused An Unknown Program
+id: 0f51e708-a749-5409-8af2-3f944f899013
+status: stable
+description: Admin By Request or Airlock Digital did not let a program start. For Airlock, types 1 and 2 are refused programs; trusted and only recorded ones have other numbers.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    rights:
+        EventName: 'RIGHTS.EVENT'
+        message_text|re: '(?i)execution of .{1,40}blocked|blocked by (?:policy|malware)'
+    airlock:
+        EventName: 'APPCONTROL.EVENT'
+        event_type|re: '^[12]$'
+    kaspersky:
+        EventName: 'APPCONTROL.EVENT'
+        logsource.product: 'kaspersky'
+    condition: rights or airlock or kaspersky
+
+falsepositives:
+    - New programs that were not announced

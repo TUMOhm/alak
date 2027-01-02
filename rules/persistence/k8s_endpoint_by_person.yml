@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Target Of A Kubernetes Service Changed By A Person
+id: d4d8c310-f214-574c-906a-97b95faba45b
+status: stable
+description: A person wrote the list of addresses behind a service. The cluster keeps this list itself; who changes it can send the traffic to another place.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.lateral_movement
+    - attack.t1557
+    - attack.t1090
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_resource:
+            - 'endpoints'
+            - 'endpointslices'
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    system:
+        user|startswith: 'system:'
+    condition: event and not system
+
+falsepositives:
+    - A service for a database outside the cluster

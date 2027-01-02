@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Change Of Accounts Or Rights Refused At Google Cloud
+id: 97c3d2e6-61c9-5930-8c1d-51660cfb1e2b
+status: stable
+description: Somebody without the right tried to make an account, a key or a role at Google Cloud.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1078.004
+    - attack.t1136.003
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    s:
+        protoPayload.methodName|re: '(?i)(?:^|\.)(?:Create(?:ServiceAccount|ServiceAccountKey|Role|Key)|UpdateRole|SetIamPolicy|storage\.setIamPermissions)$'
+    no:
+        protoPayload.status.code: '7'
+    condition: gcp and s and no
+falsepositives:
+    - A developer with too few rights

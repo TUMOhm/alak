@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Item Of A Mac Calls Itself Apple
+id: 173478da-9476-50cf-88c5-581114754b95
+status: stable
+description: A program that starts with the Mac has a name that begins like those of Apple, but lies outside the folder of the system, where only Apple can write.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1543.001
+    - attack.t1543.004
+    - attack.t1036.005
+logsource:
+    product: tumlog
+detection:
+    item:
+        logsource.service: 'endpoint-security'
+        EventName: 'MACOS.SECURITY_EVENT'
+        event_number: '124'
+        item_url|re: '^file://(?:/Users/[^/]{1,80}|/var/root|/private/var/root)?/Library/Launch(?:Agents|Daemons)/com\.apple\.[^/]{1,120}\.plist$'
+    file:
+        logsource.product: 'macos'
+        logsource.category: 'file_event'
+        TargetFilename|re: '^(?:/Users/[^/]{1,80}|/var/root|/private/var/root)?/Library/Launch(?:Agents|Daemons)/com\.apple\.[^/]{1,120}\.plist$'
+    filter_apple:
+        # Apple keeps its own items under /System/Library; installers of macOS are the exception.
+        Message|contains: '/com.apple.installer.'
+    
+    condition: (item or file) and not filter_apple
+falsepositives:
+    - Very old programs of Apple

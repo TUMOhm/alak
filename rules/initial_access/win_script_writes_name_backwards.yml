@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Uses The Sign That Turns File Names Around
+id: 43fcce40-d1f8-5c6a-a9bc-0fe6b5fe9273
+status: stable
+description: A script uses the character that makes text run from right to left. In a file name it makes a program look like a document.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '202E'
+            - '8238'
+        CommandLine|re:
+            - '(?i)\[char\]\s{0,2}\(?(?:0x202E|8238)\b|\\u202E'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '202E'
+            - '8238'
+        ScriptBlockText|re:
+            - '(?i)\[char\]\s{0,2}\(?(?:0x202E|8238)\b|\\u202E'
+    condition: (start and command) or script
+falsepositives:
+    - A test of text display

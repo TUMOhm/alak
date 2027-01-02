@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Asked To Pass A Request On
+id: f1ed5610-2eb3-511a-a315-82cf4d93a246
+status: stable
+description: Somebody asked the web server to fetch a page of another server for them. Scanners look for open proxies this way.
+level: low
+tags:
+    - attack.discovery
+    - attack.command_and_control
+    - attack.t1090
+    - attack.t1595
+logsource:
+    category: webserver
+detection:
+    connect:
+        HttpMethod: 'CONNECT'
+    address:
+        RequestPath|re: '(?i)^https?://'
+    google:
+        logsource.product: 'gcp'
+    condition: connect or (address and not google)
+falsepositives:
+    - A web server that is a proxy on purpose

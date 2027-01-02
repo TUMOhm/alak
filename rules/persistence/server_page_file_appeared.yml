@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Server Page Appeared In A Web Folder
+id: e5abef79-cfd2-596c-8144-5f02ff2a7835
+status: stable
+description: File integrity monitoring saw a new page with program code (ASP, JSP, ColdFusion) in the folder of a web server. Releases bring such pages, and intruders leave them as a door.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    event:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_RENAMED'
+        RequestPath|re: '(?i)[/\x5c](?:wwwroot|inetpub|htdocs|webapps|www|public_html|vmware-vsphere-ui|vsphere-ui|vmware-sso)[/\x5c](?:[^/\x5c]*[/\x5c])*[^/\x5c]*\.(?:aspx?|ashx|asmx|asax|jspx?|cfm|war)$'
+    condition: event
+falsepositives:
+    - A new release of a web application

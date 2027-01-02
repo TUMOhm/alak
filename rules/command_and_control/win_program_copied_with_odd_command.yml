@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Copied With A Command That Is Not Made For Copying
+id: 6858574c-5ebd-59db-9b90-cb404f27c596
+status: stable
+description: A program was copied with a command that is made for showing text, unpacking or reading databases. Attackers do that because the normal copy commands are watched.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1105
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\btype\s+"?(?:\\\\[\w.-]+\\|[a-z]:\\)[^">]{1,160}\.(?:exe|dll|msi|scr)"?\s*>\s*"?(?:\\\\|[a-z]:\\)[^"]{1,160}\.\w{2,4}'
+            - '(?i)\b(?:esentutl)(?:\.exe)?"?\s+/y\s.{1,160}\.(?:exe|dll|vbs|js|ps1|bat)\b.{0,20}/d\b'
+            - '(?i)\bextrac32(?:\.exe)?"?\s+(?:/\w\s+)*/c\s.{1,160}\.(?:exe|dll)\b.{1,160}\.(?:exe|dll)\b'
+            - '(?i)\bwmic(?:\.exe)?"?\s+datafile\s.{1,200}\bcall\s+copy\b'
+            - '(?i)\bbitsadmin(?:\.exe)?"?\s.{0,60}/addfile\s+\S+\s+"?[a-z]:\\windows\\system32\\\w+\.exe'
+            - '(?i)\bbcp(?:\.exe)?"?\s.{1,300}\bqueryout\s+"?[^"]{1,160}\.(?:exe|dll|ps1|bat|aspx?)\b'
+            - '(?i)\bftp(?:\.exe)?"?\s+(?:-\w+\s+)*-s:\S+|\becho\s+open\s.{1,60}>\s*\S+\.txt\s*&'
+    condition: start and command
+falsepositives:
+    - Old batch files of administrators

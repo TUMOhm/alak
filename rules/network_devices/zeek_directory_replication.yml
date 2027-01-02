@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copy Of The Directory Requested Over The Network
+id: 43fc3810-a4b3-5e07-9c71-5e32d20d9560
+status: experimental
+description: Zeek saw the call with which domain controllers copy the directory to each other. From any other computer it is an attacker who takes all password hashes: check that the address belongs to a domain controller.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1003.006
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+        operation:
+            - 'DRSGetNCChanges'
+            - 'DRSReplicaSync'
+            - 'DRSReplicaAdd'
+    condition: zeek
+falsepositives:
+    - Domain controllers, all day
+    - Entra Connect

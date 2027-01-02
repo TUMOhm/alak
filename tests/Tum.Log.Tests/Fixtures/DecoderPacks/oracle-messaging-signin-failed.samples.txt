@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<co ts="2026-12-31T10:00:00.99" pi="72aa.17f0.25622" sc="tcp_local" dr="+" ac="U" tr="TCP|192.0.2.9|25|192.0.2.6|4299" ap="SMTP" mi="Bad password" us="malee@example.com" di="535 5.7.8 Bad username or password (Authentication failed)."/>

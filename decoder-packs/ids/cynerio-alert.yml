@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cynerio-alert
+version: "1.0.0"
+vendor: Cynerio
+name: Cynerio Alert
+description: Decodes alerts of Cynerio about the medical devices of a hospital.
+priority: 30
+format: cynerio-alert
+event_name: NDR.ALERT
+category: AuditTrail
+
+logsource:
+  product: cynerio
+  service: ndr
+  category: ids
+
+match:
+  literals:
+    - '"alert_data"'
+    - '"asset_id"'
+    - '"asset_ip"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: alert_data.client_ip
+  attributes:
+    finding_type: alert_data.title
+    finding_severity: alert_data.severity
+    finding_title: alert_data.details
+    target: alert_data.asset_name
+    target_type: alert_data.asset_type

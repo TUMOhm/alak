@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Key Vault Refused Somebody
+id: fbeed37a-812a-5080-b954-11a7b37c9e5b
+status: stable
+description: Somebody without the right tried to read, copy or delete something in Azure Key Vault.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1555.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'KEYVAULT.AUDIT'
+        result_text|re: '(?i)^(?:forbidden|unauthorized)'
+    change:
+        audit_action|re: '(?:Get|List|ListVersions|Backup|Purge|Delete|Set|Restore|Decrypt|Unwrap|Export)$'
+    condition: event and change
+
+falsepositives:
+    - A program without the needed right

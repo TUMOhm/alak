@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Expired Microsoft 365 Session Used
+id: 47565517-362f-5e98-8bdc-8377c38b30bf
+status: stable
+description: A browser sent the cookie of a sign-in session that is not valid any more. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1550.004
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        PayloadSanitized|re: '"LogonError"\s*:\s*"SsoArtifactInvalidOrExpired"'
+    condition: selection
+falsepositives:
+    - Every session that ended

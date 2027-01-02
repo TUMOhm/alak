@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: radware-defensepro-attack
+version: "1.0.0"
+vendor: Radware
+name: Radware DefensePro Attack
+description: Decodes attacks that Radware DefensePro reports, class, name, addresses, weight and what it did.
+priority: 31
+format: radware-defensepro-attack
+event_name: DDOS.ATTACK
+category: SecurityThreat
+
+logsource:
+  product: radware
+  service: defensepro
+  category: ids
+
+match:
+  literals:
+    - '" TCP '
+    - '" UDP '
+    - '" ICMP '
+    - '" IP '
+    - '" Non-IP '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:DefensePro: )?\d\d-\d\d-\d{4} [\d:]+ (?<lvl>[A-Z]+) \d+ (?<cat>[\w -]+?) "(?<name>[^"]*)" (?<proto>\S+) (?<src>\S+) (?<spt>\d+) (?<dst>\S+) (?<dpt>\d+) .* (?<risk>info|low|medium|high|critical) (?<act>[\w-]+) \S+$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  attributes:
+    finding_title: name
+    finding_type: cat
+    finding_severity: risk
+    device_action: act
+    protocol: proto

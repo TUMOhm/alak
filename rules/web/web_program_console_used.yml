@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Console For Programs Of A Web Product Used From The Internet
+id: ba9f8812-66c0-5e0c-891e-82b0c5987498
+status: stable
+description: A client on the internet sent something to a page that runs programs by design, such as the script console of Jenkins, the job interface of Ray, or the page of Tomcat that puts in new programs, and the server took it. Such pages belong behind a sign-in and never on the internet.
+level: high
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1190
+    - attack.t1059
+
+logsource:
+    category: webserver
+
+detection:
+    method:
+        PayloadSanitized|re: '(?:"| )(?:POST|PUT) /'
+    path:
+        RequestPath|re: '(?i)^/(?:jenkins/)?(?:script|scriptText|computer/[^/]+/script)/?$|^/api/jobs/?$|^/(?:manager|host-manager)/(?:html/upload|text/deploy|html/deploy)|^/console/(?:consolejndi\.portal|css/)|^/(?:druid/indexer/v1/|ws/v1/cluster/apps|v1/submissions/create|solr/[^/]+/(?:config|dataimport))'
+        StatusCode:
+            - 200
+            - 201
+            - 202
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: method and path and not inside
+
+falsepositives:
+    - An administrator who works over the internet without a VPN

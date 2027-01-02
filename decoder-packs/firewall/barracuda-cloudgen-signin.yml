@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-cloudgen-signin
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda CloudGen Firewall Sign-in
+description: Decodes accepted sign-ins of administrators on Barracuda CloudGen Firewall.
+priority: 30
+format: barracuda-cloudgen-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: cloudgen
+  category: authentication
+
+match:
+  literals:
+    - 'Session Login: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w.-]+/)?box_\w+: +\w+ +\S+ +Session Login: user (?<user>\S+) from (?<src>\d+\.\d+\.\d+\.\d+) accepted'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src

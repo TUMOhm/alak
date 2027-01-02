@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<133>Jan 15 10:11:12 2501234567890007(root) 44000001 Configuration@MGMT: admin "hillstone"@198.51.100.77 (https): policy rule 5 is permitted any to any

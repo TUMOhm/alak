@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name Of The Tor Network Looked Up By A Program
+id: e6b09e50-3d8d-5c34-a6b3-478a4e55b788
+status: stable
+description: A program that is no browser asked for the address of the Tor project or of a hidden Tor service. Some malware fetches the Tor program to hide where it sends data.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090.003
+logsource:
+    product: windows
+detection:
+    lookup:
+        EventID: '22'
+        QueryName|re: '(?i)(^|\.)(torproject\.org|[a-z2-7]{16,56}\.onion)\.?$'
+    filter_browser:
+        Image|endswith:
+            - '\firefox.exe'
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\brave.exe'
+            - '\opera.exe'
+    condition: lookup and not filter_browser
+falsepositives:
+    - Tor Browser where it is allowed

@@ -11,7 +11,7 @@ tags:
     - attack.reconnaissance
     - attack.t1589.002
 logsource:
-    product: postfix
+    product: tumlog
 detection:
     selection:
         EventName: 'MAIL.REJECTED'

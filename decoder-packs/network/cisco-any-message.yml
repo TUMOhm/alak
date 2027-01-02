@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-any-message
+version: "1.0.0"
+vendor: Cisco
+name: Cisco switches and routers, every other message
+description: Decodes every further message of Cisco switches, routers and wireless controllers, whatever its facility: facility, level, name and text.
+priority: 42
+format: cisco-any-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - ': %'
+  condition: any
+  exclude_literals:
+    - '%ASA-'
+    - '%FTD-'
+    - '%PIX-'
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d*: )?(?:(?<host>[A-Za-z][\w.-]*): )?(?:(?:[*.]?(?:\d{4} )?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|[*.]?[\w./-]+(?:\[\d+\])?) ?: ?)*%(?<fac>[A-Z][A-Z0-9_]*(?:-[A-Z][A-Z0-9_]*){0,3})-(?:SP-|STDBY-|SW\d+-)?(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: (?<text>(?:User: (?<user>[^,\s]+), Install)?.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_name: mn
+    message_text: text

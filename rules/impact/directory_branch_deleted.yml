@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Whole Branch Of The Windows Directory Deleted
+id: d75d7d76-e23c-5f64-a91f-bba2a8cba083
+status: stable
+description: A container of the directory was deleted together with everything in it.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1531
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5141'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        TreeDelete:
+            - '%%14678'
+            - 'Yes'
+    condition: event
+falsepositives:
+    - A department that no longer exists, cleaned up by an administrator

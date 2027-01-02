@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"spamScore": 0, "phishScore": 0, "threatsInfoMap": [], "messageTime": "2026-12-31T21:05:55.000Z", "subject": "Opening hours", "id": "2222", "sender": "anong@example.net", "recipient": ["malee@example.com"], "senderIP": "198.51.100.9", "status": "delivered", "type": "message"}

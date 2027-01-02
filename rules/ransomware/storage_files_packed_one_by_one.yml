@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Documents Packed One By One On A Storage Device
+id: ab9ee443-aa54-53ad-a205-f64db60266b0
+status: stable
+description: A document on a storage device was written again as an archive with the old ending still in its name. The ransomware Qlocker packs each file with a password this way; look whether many follow.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1486
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName:
+            - 'STORAGE.FILE'
+            - 'STORAGE.EVENT'
+        file_name|re: '(?i)\.(?:docx?|xlsx?|pptx?|pdf|jpe?g|png|mp4|sql|psd|dwg|csv|txt)\.(?:7z|rar)$'
+    condition: event
+
+falsepositives:
+    - Somebody who packs one file for a mail

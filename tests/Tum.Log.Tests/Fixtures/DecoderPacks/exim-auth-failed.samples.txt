@@ -1,0 +1,5 @@
+# In the form of lines that others published; names and addresses are made up.
+2022-06-29 16:04:19 dovecot_login authenticator failed for ([198.51.100.5]) [203.0.113.4]:55379: 535 Incorrect authentication data (set_id=abuse@example.com)
+2022-06-29 16:07:05 dovecot_login authenticator failed for ppp-4.example.net ([127.0.0.1]) [203.0.113.4]:51451: 535 Incorrect authentication data (set_id=info@example.com)
+2023-05-30 06:10:15 login authenticator failed for (U8kjDR) [203.0.113.14]: 535 Incorrect authentication data
+2025-01-02 03:04:08 plain authenticator failed for H=(helo.example.org) [203.0.113.18]:59441 I=[198.51.100.1]:25 Ci=1277: 535 Incorrect authentication data (set_id=user)

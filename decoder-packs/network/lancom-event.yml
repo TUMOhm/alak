@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lancom-event
+version: "1.0.0"
+vendor: LANCOM
+name: LANCOM Administration Event
+description: Decodes the administration messages of LANCOM routers.
+priority: 45
+format: lancom-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: lancom
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'ADMIN_ALERT: '
+    - 'ADMIN_INFO: '
+    - 'ADMIN_NOTICE: '
+    - 'ADMIN_ERROR: '
+    - 'LOGIN_INFO: '
+    - 'LOGIN_ALERT: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}[-/])[\dT:.,+Z/ -]+ )?(?:(?<host>\w[\w.-]*) )?(?<mod>ADMIN|LOGIN)_(?<lvl>[A-Z]+): (?<text>\S{1,60}(?:\s(?:.*? from (?<src>[\d.]+\d)\b)?.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    message_text: text
+    module: mod
+    message_level: lvl
+    client_address: src

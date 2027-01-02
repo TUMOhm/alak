@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jamf-protect-alert
+version: "1.0.0"
+vendor: Jamf
+name: Jamf Protect Alert
+description: Decodes what Jamf Protect, a protection program for macOS, reports about a computer.
+priority: 33
+format: Jamf-Protect-Alert
+event_name: EDR.ALERT
+category: SecurityThreat
+
+logsource:
+  product: macos
+  service: jamf_protect
+  category: edr
+
+match:
+  literals:
+    - '"caid"'
+    - '"eventType"'
+    - '"protectVersion"'
+    - '"facts"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: input.host.hostname
+  attributes:
+    jamf_severity: input.match.severity
+    jamf_event: input.eventType
+    TargetFilename: input.match.event.path
+    ProcessId: input.match.event.pid

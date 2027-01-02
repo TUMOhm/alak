@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: digi-login-failed
+version: "1.0.0"
+vendor: Digi
+name: Digi Router Sign-in Failed
+description: Decodes refused sign-ins on Digi cellular routers.
+priority: 31
+format: digi-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: digi
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Login failure by '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?(?:[\w.-]+ )?(?:- )?(?:[\d:]+, \d+ \w+ \d{4},)?(?:(?<how>\w+) )?(?<why>Login failure) by (?<user>\S{1,60}(?: [^,]*)?)(?: from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?(?: HTTP/[\d.]+)?(?::? ?[A-Z]+(?:,[A-Z]+)*)?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Exabeam Rates The Day Of A Person As Very Unusual
+id: 05cd854d-b4b9-51c7-a076-e0991d379f2f
+status: stable
+description: Exabeam gives points for everything a person does for the first time. A session with 90 points or more is one it asks an analyst to look at.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SIEM.OFFENSE'
+        logsource.product: 'exabeam'
+        alert_status|re: '(?i)^open$'
+        threat_score|re: '^(?:9\d|[1-9]\d{2,})$'
+    condition: event
+
+falsepositives:
+    - New task, journey or computer of the person

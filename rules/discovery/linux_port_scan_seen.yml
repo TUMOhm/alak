@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Scan Seen By A Linux Computer
+id: b902834c-a048-5ee2-ad96-e847768b3486
+status: stable
+description: A program that watches for port scans on a Linux computer saw one.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: linux
+    service: scanlogd
+detection:
+    event:
+        EventName: 'SCAN.PORTS'
+    condition: event
+falsepositives:
+    - A vulnerability scanner of the company

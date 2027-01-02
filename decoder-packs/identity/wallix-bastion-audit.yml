@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wallix-bastion-audit
+version: "1.0.0"
+vendor: Wallix
+name: Wallix Bastion Audit
+description: Decodes what administrators change on Wallix Bastion, accounts, devices, rights and keys.
+priority: 31
+format: wallix-bastion-audit
+event_name: PAM.ADMIN
+category: AuditTrail
+
+logsource:
+  product: wallix
+  service: pam
+  category: audit
+
+match:
+  literals:
+    - '[wabaudit] action="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:- - )?\[wabaudit\] action="(?<act>[^"]*)" type="(?<type>[^"]*)"(?: object="(?<obj>(?:[^"\\]|\\.)*)")? user="(?<user>(?:[^"\\]|\\.)*)" client_ip="(?<src>[^"]*)"(?: infos="(?<text>.*)")?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  action: act
+  attributes:
+    audit_action: act
+    object_type: type
+    target: obj
+    message_text: text

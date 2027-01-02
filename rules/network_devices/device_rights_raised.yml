@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Of An Administrator Taken On A Cisco Device
+id: d3db64b7-a671-5e99-be23-b6726c3d58b3
+status: stable
+description: Somebody took the highest rights on a Cisco device with the command enable.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SYS-5-PRIV_I'
+            - '%SYS-5-PRIVILEGE'
+            - '%SYS-5-PRIV_AUTH_PASS'
+    condition: event
+
+falsepositives:
+    - Every administrator at work

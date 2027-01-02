@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Plant Monitoring Reports A Grave Change Or Attack
+id: 1687d77f-d01d-56e4-9de3-d2788c731292
+status: stable
+description: Nozomi Vantage gives an alert about machines of a plant the weight 8 or more out of 10, such as a changed program of a controller.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1565.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PLANT.ALERT'
+        finding_severity|re: '^(?:[89](?:\.\d+)?|10(?:\.0+)?)$'
+    closed:
+        alert_status|re: '(?i)closed|resolved'
+    condition: event and not closed
+
+falsepositives:
+    - Planned work on controllers

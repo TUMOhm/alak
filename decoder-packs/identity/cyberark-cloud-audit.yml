@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cyberark-cloud-audit
+version: "1.0.0"
+vendor: CyberArk
+name: CyberArk Cloud Audit
+description: Decodes the audit of CyberArk Identity and Privilege Cloud, program, action, person and target.
+priority: 31
+format: cyberark-cloud-audit
+event_name: PAM.ADMIN
+category: AuditTrail
+
+logsource:
+  product: cyberark
+  service: cloud_audit
+  category: audit
+
+match:
+  literals:
+    - '"auditCode"'
+    - '"applicationCode"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: username
+  client_ip: source
+  attributes:
+    event_id: auditCode
+    audit_action: action
+    action_type: actionType
+    component: component
+    target: target
+    message_text: message

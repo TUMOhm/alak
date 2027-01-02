@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PHP Ran Out Of Memory While It Answered A Request
+id: d7e3f19c-cab7-5771-b4d9-80262a9f4d7f
+status: stable
+description: PHP breaks off because a request wanted more memory than it may have. Heavy pages do this now and then; an exploit that arranges the memory of PHP does it in series.
+level: low
+tags:
+    - attack.impact
+    - attack.t1499
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: 'PHP Fatal error: {1,2}Allowed memory size of \d+ bytes exhausted'
+    condition: selection
+falsepositives:
+    - Heavy reports and imports

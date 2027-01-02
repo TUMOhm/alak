@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ping To The Internet That Carries Data
+id: b6e63b95-237e-5514-a68b-857ddc2a351e
+status: stable
+description: A computer sends pings with several hundred bytes to an address on the internet. Ordinary pings are small; data can be carried out in large ones where only ping is allowed.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1095
+    - attack.exfiltration
+    - attack.t1048
+logsource:
+    product: tumlog
+detection:
+    flow:
+        Protocol:
+            - 'icmp'
+            - '1'
+        EventName:
+            - 'NET.FLOW'
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'FW.CONNECTION'
+    large:
+        bytes_sent|re: '^(?:[5-9]\d\d|\d{4,})$'
+    large_total:
+        BytesSent|re: '^\d{7,}$'
+    large_fortigate:
+        sentbyte|re: '^\d{7,}$'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - '224.0.0.0/4'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: flow and 1 of large* and not inside
+falsepositives:
+    - Long tests of a line, where the firewall adds up many small pings

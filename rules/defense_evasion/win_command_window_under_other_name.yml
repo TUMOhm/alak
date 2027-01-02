@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Window Copied Under Another Name
+id: 949667ce-e19b-541f-8f2a-4425271f0af9
+status: stable
+description: A copy of the command window with a changed name was started. Rules that watch cmd.exe do not see it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        # Under its own name or as part of Windows it is cmd.exe; the options give away a copy.
+        CommandLine|re: '(?i)^"?[a-z]:\\[^"]{1,160}\\(?!cmd\.exe)[\w.-]*cmd[\w.-]*\.exe"?\s+/[cqk]\s'
+    filter_known:
+        Image|re: '(?i)\\(?:cmdagent|vsdevcmd|git-cmd|cmder|cmdkey|cmdl32|sqlcmd|appcmd|dcmd|psexec\w*|dfscmd)\.exe$|\\Program Files'
+    condition: start and command and not filter_known
+falsepositives:
+    - None known

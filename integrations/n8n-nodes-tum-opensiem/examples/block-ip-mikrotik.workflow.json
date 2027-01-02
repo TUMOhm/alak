@@ -108,7 +108,13 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
         "options": {
-          "timeout": 15000
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -127,6 +133,68 @@
           "name": "MikroTik"
         }
       }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://mikrotik.example.internal/rest/ip/firewall/address-list?list=tum-blocked&address={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "name": "Read the entry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        -200
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "MikroTik"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ Array.isArray($json.body) && $json.body.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Is blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        -200
+      ]
     },
     {
       "parameters": {
@@ -296,7 +364,7 @@
       "main": [
         [
           {
-            "node": "Succeeded",
+            "node": "Read the entry",
             "type": "main",
             "index": 0
           }
@@ -358,6 +426,42 @@
         [
           {
             "node": "Unblock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the entry": {
+      "main": [
+        [
+          {
+            "node": "Is blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
             "type": "main",
             "index": 0
           }

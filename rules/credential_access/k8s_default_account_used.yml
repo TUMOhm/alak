@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Default Account Of Kubernetes Used The Interface Of The Cluster
+id: 2e314ad8-d869-548e-a480-41d61574fdca
+status: stable
+description: The service account named default, which each pod has without asking, read or changed something through the interface of the cluster. A program that needs the interface gets an account of its own; a stolen key of a pod looks like this.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1528
+    - attack.t1613
+    - attack.t1078.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName|startswith: 'K8S.AUDIT.'
+        user|re: '^system:serviceaccount:[^:]+:default$'
+    worked:
+        http_status|startswith: '2'
+    own_rights:
+        k8s_resource:
+            - 'selfsubjectaccessreviews'
+            - 'selfsubjectrulesreviews'
+    condition: event and worked and not own_rights
+
+falsepositives:
+    - A program that was set up without an account of its own

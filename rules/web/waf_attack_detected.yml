@@ -18,7 +18,29 @@ detection:
     sel_kind:
         # The OWASP rules for file access, remote files, commands, PHP, applications, scripts, SQL, sessions and Java.
         rule_id|re: '^9(?:3[0-4]|4[1-4])\d{3}$'
-    condition: sel_event and sel_kind
+    sel_kind_old:
+        rule_id|re: '^(?:95[089]\d{3}|973\d{3}|9812[3-9]\d|9813[01]\d)$'
+    sel_named:
+        # Products that name the kind of attack instead of a rule number.
+        logsource.product:
+            - 'ubika'
+            - 'fastly'
+        finding_type|re: '(?i)injection|cross.?site|xss|traversal|inclusion|execution|information disclosure|deserial|shell|^attack$'
+    sel_barracuda:
+        logsource.product: 'barracuda'
+        finding_title|re: '(?i)injection|cross.?site|traversal|inclusion|execution|deserial|shell'
+    sel_suhosin:
+        logsource.product: 'suhosin'
+        finding_title|contains: 'ASCII-NUL'
+    sel_dynatrace:
+        logsource.product: 'dynatrace'
+        device_action|re: '(?i)^blocked$'
+    sel_akamai:
+        # base64 of alert and deny; the tag starts with OWASP_CRS/WEB_ATTACK.
+        logsource.product: 'akamai'
+        rule_actions|re: 'YWxlcnQ|ZGVueQ|QUxFUlQ|REVOWQ'
+        rule_tags|contains: 'T1dBU1BfQ1JTL1dFQl9BVFRBQ0'
+    condition: sel_event and (sel_akamai or sel_barracuda or sel_suhosin or sel_dynatrace or sel_named or sel_kind or sel_kind_old)
 falsepositives:
     - A rule that is too strict for the application
     - Your own vulnerability scanner or an authorised test

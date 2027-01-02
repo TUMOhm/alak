@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<165>Jan 23 18:19:20 dt-5 darktrace {"username":"admin","method":"POST","endpoint":"/modelbreaches/disable","ip":"198.51.100.23","status":200,"description":"Disabled model Compromise::Beaconing"}

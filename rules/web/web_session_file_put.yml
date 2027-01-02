@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Session File Sent To Tomcat By PUT
+id: fa0454c0-7d16-5b09-af1c-1231f06b672b
+status: stable
+description: Somebody on the internet sent a file for a session to a web server by the method PUT. A fault of Tomcat lets such a file run a program (CVE-2025-24813).
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    category: webserver
+
+detection:
+    event:
+        PayloadSanitized|re: '(?i)"PUT /(?:[^ ?"]{0,80}/)?[\w.-]{0,40}session(?:/[\w.-]{0,40})?(?: |\?)'
+        StatusCode:
+            - 200
+            - 201
+            - 204
+            - 409
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: event and not inside
+
+falsepositives:
+    - A program that saves its own sessions by PUT

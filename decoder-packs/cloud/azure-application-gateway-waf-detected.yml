@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-application-gateway-waf-detected
+version: "1.0.0"
+vendor: Microsoft
+name: Azure Application Gateway Web Filter, Noted
+description: Decodes what the web filter of an Azure Application Gateway only wrote down.
+priority: 32
+format: azure-application-gateway-waf-detected
+event_name: WAF.DETECT
+category: SecurityThreat
+
+logsource:
+  product: azure
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '"ApplicationGatewayFirewallLog"'
+  condition: all
+  exclude_literals:
+    - '"Blocked"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [time, timeStamp]
+  client_ip: properties.clientIp
+  request_path: properties.requestUri
+  hostname: properties.hostname
+  attributes:
+    rule_id: properties.ruleId
+    rule_msg: properties.message
+    device_action: properties.action
+    transaction_id: properties.transactionId

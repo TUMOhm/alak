@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Group Made On A Linux Computer
+id: c7bf6f1c-12f6-516e-b2ea-3642a2e9251c
+status: stable
+description: The audit log says that a group was made. Packages do it for their services; it gives context to other alerts.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: tumlog
+detection:
+    event:
+        PayloadSanitized|re: '\btype=ADD_GROUP\s.{0,400}\bres=success'
+    condition: event
+falsepositives:
+    - Package installations

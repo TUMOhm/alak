@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: seckiot-alert
+version: "1.0.0"
+vendor: Seckiot
+name: Seckiot Citadelle Alert
+description: Decodes alerts of Seckiot Citadelle, which listens to the network of a plant.
+priority: 30
+format: seckiot-alert
+event_name: NDR.ALERT
+category: AuditTrail
+
+logsource:
+  product: seckiot
+  service: alert
+  category: ids
+
+match:
+  literals:
+    - '"capture_zone"'
+    - '"skt"'
+    - '"sniffer"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: source.ip
+  attributes:
+    finding_type: skt.module
+    finding_severity: event.severity
+    finding_title: event.reason
+    destination_ip: destination.ip

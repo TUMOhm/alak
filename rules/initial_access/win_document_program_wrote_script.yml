@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Or PDF Program Wrote A Script Or Program
+id: cef3a1fb-6edd-59b9-99ce-895019070247
+status: stable
+description: A document program wrote a script or program to the disk. This happens when somebody double-clicks a file that is hidden in a document, such as a button in OneNote.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1204.002
+    - attack.t1566.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    place:
+        Image|re: '(?i)\\(?:ONENOTE|ONENOTEM|WINWORD|EXCEL|POWERPNT|AcroRd32|Acrobat|FoxitPDFReader|hwp)\.exe$'
+        TargetFilename|re: '(?i)\.(?:cmd|bat|vbs|vbe|jse?|wsf|hta|ps1|scr|exe|chm|lnk)$'
+    usual:
+        TargetFilename|re: '(?i)\\(?:Recent|Program Files[^\\]*|WinSxS|Startup\\Send to OneNote|Start Menu|ARM)\\|\\Send to OneNote\.lnk$'
+    condition: event and place and not usual
+falsepositives:
+    - A user who keeps scripts in notes

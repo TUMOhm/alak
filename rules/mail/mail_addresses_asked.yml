@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Server Asked Which Addresses Exist
+id: 18838ea9-71bf-54c9-8b13-323255cb3f8c
+status: stable
+description: A client asked the mail server with VRFY or EXPN whether an address exists. Mail programs do not do this.
+level: low
+tags:
+    - attack.discovery
+    - attack.reconnaissance
+    - attack.t1087.003
+    - attack.t1589.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'reject: (?:VRFY|EXPN) from |postfix/smtpd\[\d+\]: .{0,40}(?:VRFY|EXPN) '
+    condition: event
+
+falsepositives:
+    - An old checking program

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program File Written Into The Form Store Of Outlook
+id: 85b70a1f-51ab-58c2-8b3f-50aabdb927e1
+status: stable
+description: A program or library was written into the folder where Outlook keeps its forms. Outlook forms hold no programs; a crafted message that brings one runs it when the form opens.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1137.003
+    - attack.initial_access
+    - attack.t1566.001
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    place:
+        TargetFilename|contains: '\Microsoft\FORMS\IPM.'
+        TargetFilename|endswith:
+            - '.dll'
+            - '.exe'
+            - '.ocx'
+    condition: event and place
+falsepositives:
+    - A very old in-house form with its own library

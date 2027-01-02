@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Writes A Hidden Stream In A New Folder At The Root Of The Drive
+id: d0d752b4-cd44-5f82-b739-46f71d63dbcc
+status: stable
+description: The system process itself writes a file with a hidden side stream into a folder at the root of the drive whose name ends with a random identifier. Attack programs against the antivirus service leave such folders.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1564.004
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID:
+            - '11'
+            - '15'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image: 'System'
+    file:
+        TargetFilename|re: '(?i)^[a-z]:\\[^\\{]{0,40}\{[0-9a-f-]{36}\}[^\\]{0,20}\\.{0,120}:\w'
+    condition: event and file
+falsepositives:
+    - Snapshots and backup programs

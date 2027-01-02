@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of Rubrik Backups Removed
+id: 8bdb3f10-22e3-50c5-a321-b2290de07bea
+status: stable
+description: Somebody deleted or paused a protection plan, an archive or snapshots in Rubrik. An attacker does this before encrypting the systems.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1490
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'BACKUP.EVENT'
+        logsource.product: 'rubrik'
+    deed:
+        event_text|re: '(?i)^(?:\S+ )?(?:deleted|removed|disabled|paused|expired)\b.*(?:SLA Domain|protection|snapshot|archiv|retention|replication|cluster)'
+    automatic:
+        event_text|re: '(?i)expired .*(?:per|by|according to) (?:the )?(?:policy|SLA|schedule)|automatically'
+    condition: event and deed and not automatic
+
+falsepositives:
+    - An administrator who tidies up

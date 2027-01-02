@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Runs A Script Straight From A Bare Address
+id: b65b49ef-d087-59a4-b94b-1d76fce51201
+status: stable
+description: PowerShell fetches text from a server that has only an IP address and no name, and runs it at once. No maker of software offers a setup like this.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    pipe:
+        PayloadSanitized|re: '(?i)\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(\.exe)?\s[^|]{0,120}https?://\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}[^|]{0,200}\|\s{0,5}(iex|Invoke-Expression)\b'
+    condition: source and pipe
+falsepositives:
+    - An administrator who starts their own script from a test server

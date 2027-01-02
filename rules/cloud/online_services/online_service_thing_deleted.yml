@@ -1,0 +1,128 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Something Deleted At An Online Service
+id: 9b4bf507-c3bb-51d7-a9ce-88cb0d170a96
+status: stable
+description: An account, project, vault, secret or table was deleted at OneLogin, GitLab, JumpCloud, 1Password, Bitwarden, Snowflake, Databricks, Azure DevOps, HCP Terraform, CircleCI, Doppler, Bitbucket, Tines, Iru, Elastic Cloud or another cloud. One is ordinary work; online_service_mass_deletion_correlation counts them.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    ol:
+        logsource.product: 'onelogin'
+        event_type_id: '17'
+    gl:
+        logsource.product: 'gitlab'
+        audit_action:
+            - 'project_destroyed'
+            - 'group_destroyed'
+            - 'user_destroyed'
+            - 'project_deletion_marked'
+            - 'group_deletion_marked'
+    jc:
+        logsource.product: 'jumpcloud'
+        audit_action:
+            - 'user_delete'
+            - 'system_delete'
+    op:
+        logsource.product: 'onepassword'
+        audit_action:
+            - 'delete'
+            - 'purge'
+        object_type:
+            - 'vault'
+            - 'user'
+            - 'items'
+    bw:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'Cipher_Deleted'
+            - 'Cipher_SoftDeleted'
+            - 'OrganizationUser_Removed'
+            - 'Secret_Deleted'
+    snow:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*drop\s+(?:database|schema|table|user)\b'
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'page.deleted'
+    dropbox:
+        logsource.product: 'dropbox'
+        PayloadSanitized|contains:
+            - '"file_delete"'
+            - '"file_permanently_delete"'
+    auth0:
+        logsource.product: 'auth0'
+        operation: 'Delete tenant member'
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:Delete|Terminate)(?:Instances?|Bucket|DBInstance|Disks?|Snapshots?|Volume|Servers?|Cloud-?Server|LogGroup|User|Cluster|AutonomousDatabase|DbSystem|BootVolume)$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'deleteTable'
+            - 'deleteSchema'
+            - 'deleteCatalog'
+            - 'deleteMetastore'
+            - 'deleteVolume'
+            - 'deleteWorkspace'
+            - 'delete'
+            - 'removeGroup'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'Git.RepositoryDeleted'
+            - 'Git.RepositoryDestroyed'
+            - 'Project.SoftDeleteCompleted'
+            - 'Project.HardDeleteCompleted'
+            - 'Pipelines.PipelineDeleted'
+    terraform:
+        logsource.product: 'terraform'
+        object_type:
+            - 'project'
+            - 'workspace'
+            - 'state_version'
+        audit_action:
+            - 'destroy'
+            - 'permanently_delete_backing_data'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action: 'project.delete'
+    doppler:
+        logsource.product: 'doppler'
+        audit_action:
+            - 'enclave.project.delete'
+            - 'enclave.project.config.delete'
+    bitbucket:
+        logsource.product: 'atlassian'
+        audit_action:
+            - 'Repository deleted'
+            - 'Project deleted'
+            - 'User deleted'
+    tines:
+        logsource.product: 'tines'
+        audit_action:
+            - 'TeamDestruction'
+            - 'GlobalResourceDestruction'
+            - 'StoryDestruction'
+    iru:
+        logsource.product: 'iru'
+        audit_action: 'delete'
+    elastic:
+        logsource.product: 'elasticcloud'
+        audit_action: 'POST'
+        request_url|endswith: '/_shutdown'
+        status|re: '^2'
+    condition: ol or gl or jc or op or bw or snow or notion or dropbox or auth0 or clouds or databricks or devops or terraform or circleci or doppler or bitbucket or tines or iru or elastic
+falsepositives:
+    - Ordinary work

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Asks Which Protection Runs Here
+id: 459e478b-2160-53a0-b22e-19ce0afaeb8b
+status: stable
+description: A command asked Windows which antivirus, firewall or Sysmon is running. Malware does this before it decides how to go on.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1518.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    center:
+        PayloadSanitized|re: '(?i)(?:\bwmic\b|Get-WmiObject|\bgwmi\b|Get-CimInstance|\bgcim\b).{0,120}SecurityCenter2?\b.{0,80}(?:AntiVirus|AntiSpyware|Firewall)Product'
+    height:
+        # Number under which the driver of Sysmon or Defender is registered
+        PayloadSanitized|re: '(?i)\bfindstr(?:\.exe)?"?\s.{0,40}"?\b(?:385201|328010)\b'
+    names:
+        PayloadSanitized|re: '(?i)Get-Process\b.{0,80}Description\s.{0,8}\*(?:virus|carbonblack|defender|cylance|crowdstrike|sentinel|sophos|symantec|mcafee|eset)\*.{0,400}Description\s.{0,8}\*(?:virus|carbonblack|defender|cylance|crowdstrike|sentinel|sophos|symantec|mcafee|eset)\*'
+    condition: start and (center or height or names)
+falsepositives:
+    - Inventory scripts

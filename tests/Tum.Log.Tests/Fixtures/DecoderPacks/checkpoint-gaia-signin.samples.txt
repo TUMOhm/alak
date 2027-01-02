@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<85>Feb  2 12:29:30 cp-22 httpd2: HTTP login from 198.51.100.181 as admin

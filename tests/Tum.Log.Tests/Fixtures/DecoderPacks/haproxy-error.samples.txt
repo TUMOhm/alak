@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Dec 31 18:27:14 lb01 haproxy[6103]: 203.0.113.77:56059 [31/Dec/2026:17:35:10.380] frt/f1: Connection error during SSL handshake

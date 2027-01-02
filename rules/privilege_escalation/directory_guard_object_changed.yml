@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Group Or Its Guard Changed In Active Directory
+id: 6ba1852c-9389-5516-848f-aa7c7d9f0a92
+status: stable
+description: The group of domain or enterprise administrators, or the object that guards their rights (AdminSDHolder), was changed. Seen by the Active Directory monitor of Splunk.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DIRECTORY.CHANGE'
+        admonEventType: 'Update'
+        ObjectDN|startswith:
+            - 'CN=AdminSDHolder,CN=System,'
+            - 'CN=Domain Admins,CN=Users,'
+            - 'CN=Enterprise Admins,CN=Users,'
+            - 'CN=Schema Admins,CN=Users,'
+            - 'CN=Domänen-Admins,CN=Users,'
+            - 'CN=Organisations-Admins,CN=Users,'
+            - 'CN=Admins du domaine,CN=Users,'
+    condition: event
+
+falsepositives:
+    - A new administrator

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Many Connections To MongoDB From One Address
+id: 7f15f9d1-c0c6-56c6-a922-b2e8664e0425
+status: stable
+description: One address opened three hundred connections to MongoDB within ten seconds. Programs keep their connections open; the exploit of CVE-2025-14847 (MongoBleed), which reads the memory of the server, opens a new one for every piece.
+references:
+    - https://blog.ecapuano.com/p/hunting-mongobleed-cve-2025-14847
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.credential_access
+    - attack.t1212
+
+correlation:
+    type: event_count
+    rules:
+        - b77ebe23-58af-5ec2-b272-7a12df5e019f # mongodb_connection_accepted
+    group-by:
+        - ClientIp
+    timespan: 10s
+    condition:
+        gte: 300
+    generate: false
+
+falsepositives:
+    - A program without a pool of connections under heavy load
+    - Many programs behind one address that start at the same moment

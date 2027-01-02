@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: znc-signin-failed
+version: "1.0.0"
+vendor: ZNC
+name: ZNC Sign-in Failed
+description: Decodes refused sign-ins in the log of ZNC.
+priority: 31
+format: znc-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: znc
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '] failed to login from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[\d{4}-\d\d-\d\d [\d:]+\]|znc(?:\[\d+\])?:) \[(?<user>.*)\] failed to login from (?:::ffff:)?(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]*:[0-9a-fA-F:]+?)(?::\d+)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: grafana-json-auth-failed
+version: "1.0.0"
+vendor: Grafana
+name: Grafana Sign-in Failed
+description: Decodes refused sign-ins on Grafana when it writes JSON.
+priority: 31
+format: grafana-json-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: grafana
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"uname"'
+    - '"remote_addr"'
+    - 'password'
+  condition: all
+  exclude_literals:
+    - '"status":200'
+    - '"path":"/user/password'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: remote_addr
+  user_id: uname
+  timestamp: t
+  attributes:
+    reason: error
+    client_address: remote_addr

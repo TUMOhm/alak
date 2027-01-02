@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 10 22:23:24 mt-ay dhcp,critical,error dhcp alert on ether2: discovered unknown dhcp server, mac 00:00:5E:00:53:99, ip 10.0.0.66

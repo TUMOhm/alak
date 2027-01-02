@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Installer Or Program Fetched With Curl
+id: 53fc5c4f-6f37-51ee-9901-5c67e3e298c2
+status: stable
+description: The command curl of Windows saves a program, script or installer from the web. Developers do this; attackers use it because it is on every computer.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.t1059
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        Image|endswith: '\curl.exe'
+        CommandLine|re: '(?i)\s(-o|--output|-O|--remote-name)\b'
+        CommandLine|contains: 'http'
+    kind:
+        CommandLine|re: '(?i)\.(msi|exe|dll|ps1|bat|cmd|vbs|hta|scr|py)\b'
+    condition: start and tool and kind
+falsepositives:
+    - Developers, build jobs and administrators

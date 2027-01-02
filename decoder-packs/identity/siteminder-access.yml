@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: siteminder-access
+version: "1.0.0"
+vendor: Broadcom
+name: SiteMinder Access
+description: Decodes accepted sign-ins, refused pages and sign-outs of SiteMinder.
+priority: 33
+format: siteminder-access
+event_name: SSO.EVENT
+category: AuditTrail
+
+logsource:
+  product: siteminder
+  service: sso
+  category: audit
+
+match:
+  literals:
+    - 'AuthAccept '
+    - 'AzReject '
+    - 'AuthLogout '
+    - 'ValidateReject '
+    - 'AzAccept '
+    - 'AuthAttempt '
+    - 'ValidateAccept '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<act>(?:Auth|Az|Validate)[A-Z][a-z]+) (?<host>\S+) \[\d\d/\w{3}/\d{4}:[\d:]+ [+-]\d{4}\] "(?<src>[0-9a-fA-F:.]+) (?<user>[^"]*?)" "(?<res>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    audit_action: act
+    target: res

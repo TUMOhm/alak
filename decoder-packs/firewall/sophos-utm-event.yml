@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sophos-utm-event
+version: "1.2.0"
+vendor: Sophos
+name: Sophos UTM Event
+description: Decodes the packet filter, web and system lines of Sophos UTM.
+priority: 32
+format: sophos-utm-event
+severity: Information
+
+logsource:
+  product: sophos_utm
+  service: utm
+  category: firewall
+
+match:
+  literals:
+    - '" sys="'
+    - '" sub="'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\d{4}:\d\d:\d\d-[\d:]+ (?<host>\S+) (?<app>[\w-]+)(?:\[\d+\])?: (?:[A-Z][^"]*)?id="(?<id>\d+)" severity="(?<sev>\w+)" sys="(?<sys>\w+)" sub="(?<sub>\w+)" name="(?<name>[^"]*)"(?: action="(?<act>[^"]*)")?(?: fwrule="(?<rule>[^"]*)")?(?: method="(?<m>[^"]*)")?(?:.*? srcip="(?<src>[0-9a-fA-F:.]+)")?(?: dstip="(?<dst>[0-9a-fA-F:.]+)")?(?: user="(?<user>[^"]*)")?(?: proto="(?<proto>\d*)")?(?:.*? srcport="(?<spt>\d+)" dstport="(?<dpt>\d+)")?(?:.*? url="(?<url>[^"]*)")?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  user_id: user
+  hostname: host
+  application_name: app
+  action: act
+  http_method: m
+  attributes:
+    device_action: act
+    message_id: id
+    message_text: name
+    log_type: sub
+    rule_name: rule
+    url: url

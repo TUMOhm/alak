@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: axis-message
+version: "1.0.0"
+vendor: Axis
+name: Axis Camera Message
+description: Decodes the other messages of Axis cameras about video, files and the web page.
+priority: 34
+format: axis-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: axis
+  service: camera
+  category: audit
+
+match:
+  literals:
+    - 'monolith: '
+    - 'vftpd['
+    - '[evasive20:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:\[ *[A-Z]+ *\] )?(?<part>monolith|vftpd|httpd)(?:\[\d+\])?: (?<text>\S{1,120}(?:\s.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    component: part
+    message_text: text

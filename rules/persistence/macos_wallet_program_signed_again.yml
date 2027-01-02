@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Crypto Wallet Program Of A Mac Signed Again
+id: dd259974-4fe2-5577-9788-a971aa3020e7
+status: stable
+description: A wallet or password program got a new signature without a name. That is needed after its content was replaced with a false one.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1554
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bcodesign\s.{0,60}-s\s+-\s.{0,160}\b(?:Exodus|Ledger|Trezor|Atomic|Electrum|Coinomi|Guarda|Sparrow|Wasabi|Telegram|1Password|Bitwarden)'
+    condition: mac and command
+falsepositives:
+    - None known

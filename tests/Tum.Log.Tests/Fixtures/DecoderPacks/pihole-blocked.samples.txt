@@ -1,2 +1,3 @@
 # Captured from the real product on a test machine. Names, passwords and addresses are made up.
 Dec 30 19:55:34 dnsmasq[210]: exactly denied ads.example is 0.0.0.0
+<30>Apr 28 08:10:10 pi1 dnsmasq[5121]: /etc/pihole/gravity.list ads.example.com is 0.0.0.0

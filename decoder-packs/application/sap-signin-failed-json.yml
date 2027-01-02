@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sap-signin-failed-json
+version: "1.0.0"
+vendor: SAP
+name: SAP Sign-in Failed (JSON)
+description: Decodes refused sign-ins from the security audit log of SAP when a collector sends it with field names.
+priority: 30
+format: sap-signin-failed-json
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: sap
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"MessageID":"AU2"'
+    - '"MessageID":"AU6"'
+    - '"MessageID":"AUO"'
+    - '"MessageID":"BU1"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: Username
+  attributes:
+    reason: MessageID
+    terminal: Terminal
+    sap_client: Client

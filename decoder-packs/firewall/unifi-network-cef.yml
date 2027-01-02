@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: unifi-network-cef
+version: "1.0.0"
+vendor: Ubiquiti
+name: UniFi Network Event
+description: Decodes the system log of UniFi Network in CEF: threats, changes of administrators and connections.
+priority: 32
+format: unifi-network-cef
+category: AuditTrail
+
+logsource:
+  product: ubiquiti
+  service: unifi
+  category: firewall
+
+match:
+  literals:
+    - 'CEF:0|Ubiquiti|'
+  condition: any
+
+parse:
+  primitive: cef_leef
+  variant: cef
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  user_id: [UNIFIadmin, UNIFIclientAlias]
+  hostname: UNIFIhost
+  action: act
+  event_name: cef_name
+  attributes:
+    cef_vendor: cef_vendor
+    cef_name: cef_name
+    cef_severity: cef_severity
+    device_action: act
+    attack_name: UNIFIipsSignature
+    log_type: UNIFIsubCategory
+    risk: UNIFIrisk
+    settings_section: UNIFIsettingsSection
+    message_text: msg

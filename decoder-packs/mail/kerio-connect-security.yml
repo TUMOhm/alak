@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kerio-connect-security
+version: "1.0.0"
+vendor: Kerio
+name: Kerio Connect Security Log
+description: Decodes the security log of the mail server Kerio Connect, spam attacks, refused relays and blocked senders.
+priority: 31
+format: kerio-connect-security
+event_name: MAIL.SECURITY
+category: AuditTrail
+
+logsource:
+  product: kerio
+  service: security
+  category: email
+
+match:
+  literals:
+    - 'SMTP Spam attack detected from '
+    - 'Relay attempt from IP address '
+    - 'found in DNS blacklist '
+    - 'Attempt to deliver to unknown recipient '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} +\d+ [\d:]+ (?<host>\S+) )?(?:[\w.-]+: )?(?:\[\d\d/\w{3}/\d{4} [\d:]+\] )?(?<why>SMTP Spam attack detected from|Relay attempt from IP address|IP address|Attempt to deliver to unknown recipient)(?: <?(?<to>[^ <>,]+@[^ <>,]+)>?,? from .*?,? ?IP address)? (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\b(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    event_type: why
+    event_text: text

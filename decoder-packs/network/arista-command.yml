@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arista-command
+version: "1.0.0"
+vendor: Arista
+name: Arista EOS commands
+description: Decodes the commands that administrators type on Arista EOS switches.
+priority: 31
+format: arista-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: arista
+  service: eos
+  category: audit
+
+match:
+  literals:
+    - '%ACCOUNTING-6-CMD: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[\w-]+(?:\[\d+\])?: )?%ACCOUNTING-6-CMD: (?<user>\S+) (?<line>\S+) (?<src>[0-9a-fA-F:.]+|unknown|localhost) stop .*?cmd=(?<cmd>.*?)(?: <cr>)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd
+    terminal: line

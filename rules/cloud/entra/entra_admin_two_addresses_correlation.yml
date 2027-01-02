@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Tool Of Microsoft Used From Two Addresses
+id: eb9ffdd7-66c4-5955-8969-286c6a79fda2
+status: stable
+description: The same account signed in to the Azure portal or a command line for it from two addresses within an hour.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+    - attack.t1110
+correlation:
+    type: value_count
+    rules:
+        - 4e1c3f08-97b7-5908-9a33-fdaa50ee6a1c # entra_admin_tool_signin
+    group-by:
+        - UserId
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - An administrator who changes the network
+    - A company with several ways out to the Internet

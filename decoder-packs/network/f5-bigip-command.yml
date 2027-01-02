@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-bigip-command
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP Command
+description: Decodes the commands that F5 BIG-IP records: tmsh, the REST interface and the web console.
+priority: 32
+format: f5-bigip-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: f5
+  service: bigip
+  category: audit
+
+match:
+  literals:
+    - 'cmd_data='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w./-]+) )?(?:[a-z]+ )?-?(?<app>\w+)(?:\[\d+\])?: \w+:\d: AUDIT - (?:pid=\d+ )?user=(?<user>\S+) .*?status=\[(?<st>[^\]]*)\] cmd_data=(?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  application_name: app
+  attributes:
+    command: cmd
+    result: st
+    process: app

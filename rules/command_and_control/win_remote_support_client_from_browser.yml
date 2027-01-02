@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Client Started From The Download Cache Of A Browser
+id: 45edabed-466e-5e31-b4e7-752d1447e052
+status: stable
+description: A remote support program that was opened by one click on a web page (ClickOnce) connects to its relay server. Criminals talk people into this click. So does an honest help desk.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    product: windows
+    category: dns_query
+detection:
+    event:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+    program:
+        Image|contains: '\AppData\Local\Apps\2.0\'
+        Image|re: '(?i)(screenconnect|scre\.\.tion|connectwise|\\client\w*service)'
+    condition: event and program
+falsepositives:
+    - A help desk that works with this product

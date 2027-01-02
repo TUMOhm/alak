@@ -794,6 +794,13 @@ public static class DependencyInjection
                 Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
                 sp.GetServices<IConnectorPack>(),
                 sp.GetRequiredService<IServiceScopeFactory>())));
+        services.AddHostedService(sp => new CloudConnectorSyncWorker(
+            sp.GetRequiredService<ICloudConnectorsService>(),
+            () => tenancyEnabled
+                ? IncidentSlaMonitor.PersistedTenantIds(storageDirectory)
+                : [Tum.Siem.Domain.Entities.Identity.TenantIds.Default],
+            TimeSpan.FromMinutes(Math.Clamp(sp.GetRequiredService<IOptions<SiemServerOptions>>().Value.CloudConnectorSyncIntervalMinutes, 0, 1440)),
+            sp.GetRequiredService<ILogger<CloudConnectorSyncWorker>>()));
         services.AddSingleton<IReadOnlyApiKeyService>(sp => new ReadOnlyApiKeyService(
             sp.GetRequiredService<IOptions<SiemServerOptions>>(),
             sp.GetRequiredService<ILogger<ReadOnlyApiKeyService>>(),
@@ -804,6 +811,8 @@ public static class DependencyInjection
             sp.GetService<TimeProvider>()));
         services.AddSingleton<ProcessLineageTracker>();
         services.AddSingleton<IdentityRiskScorer>();
+        services.AddSingleton<AttackPathTracker>();
+        services.AddSingleton<IAttackTraceService, AttackTraceService>();
         services.AddSingleton<IIdentityRiskView>(sp => sp.GetRequiredService<IdentityRiskScorer>());   // per-identity windows outlive a request scope
         services.AddSingleton(OtDriftDetector.FromConfiguration(configuration));   // read now: a bad controller IP stops start-up
         // One OT drift detector per tenant (baselines, door state and alerts never mix); with tenancy off only the platform one.

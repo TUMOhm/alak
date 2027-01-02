@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Worker Of PHP Crashed
+id: 76fab054-ea4a-5696-a538-95f5985251a2
+status: stable
+description: A worker of PHP-FPM ended with a memory error. Ordinary requests do not do that; attacks on CVE-2026-109618 and CVE-2026-109619 do so many times in a row until one gets in.
+references:
+    - https://www.rapid7.com/blog/post/etr-cve-2026-109618-and-cve-2026-109619-critical-unauthenticated-remote-code-execution-in-php/
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+logsource:
+    product: php
+    service: php-fpm
+detection:
+    selection:
+        PayloadSanitized|re: 'child \d{1,8} exited on signal (?:4|6|7|11)\b'
+    condition: selection
+falsepositives:
+    - A fault in PHP or one of its extensions

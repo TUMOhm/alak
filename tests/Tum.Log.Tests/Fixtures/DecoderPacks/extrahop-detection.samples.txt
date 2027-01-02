@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"id": 1, "start_time": 1798700525000, "title": "Weak Cipher Suite", "risk_score": 20, "type": "weak_cipher_individual", "categories": ["sec", "sec.hardening"], "participants": [{"role": "offender", "object_type": "device", "object_value": "192.0.2.54", "hostname": "db1", "external": false}]}

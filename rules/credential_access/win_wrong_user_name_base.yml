@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-In With An Unknown Name Or Wrong Password Over The Network
+id: 736f4fc5-d9fd-5734-b1f3-9c911fe5b4d1
+status: stable
+description: A sign-in over the network failed because the name is unknown or the password is wrong. The single event is ordinary; the counting rule looks for many names from one computer.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4625'
+        LogonType: '3'
+        SubStatus:
+            - '0xc0000064'
+            - '0xC0000064'
+            - '0xc000006a'
+            - '0xC000006A'
+        WorkstationName|re: '^[^-\s]'
+    condition: event
+falsepositives:
+    - Typing mistakes and old passwords in services

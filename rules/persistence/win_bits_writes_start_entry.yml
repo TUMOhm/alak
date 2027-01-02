@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Background Transfer Service Wrote A Start Entry
+id: e741e7aa-cecd-56bf-ba27-9b1bbda60f73
+status: stable
+description: A Windows service put a file into the start-up folder. The background transfer service (BITS) does that when a malicious program uses it to hide who wrote the file.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1197
+    - attack.t1547.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    place:
+        Image|endswith: '\svchost.exe'
+        TargetFilename|re: '(?i)\\Start Menu\\Programs\\Start-?up\\[^\\]+\.(?:lnk|exe|vbs|js|bat|cmd|url|hta)$'
+    condition: event and place
+falsepositives:
+    - None known

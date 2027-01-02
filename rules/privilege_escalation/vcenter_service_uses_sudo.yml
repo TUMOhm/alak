@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Account Of vCenter Ran A Command As Root
+id: c416560c-4556-5bbd-87ac-f6fc22419303
+status: stable
+description: The account of the web page of vCenter ran a tool as root that writes files or opens a shell. Whoever broke into the web page gets the whole appliance this way.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1548.003
+    - attack.t1037
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '(?:^|sudo(?:\[\d+\])?: |\s)(?:vsphere-ui|vsphere-client|vpxd|sso-user|perfcharts|vapiEndpoint|eam|content-library)\s+: .{0,200}USER=root ; COMMAND=\S*/(?:sed|tee|cp|mv|sh|bash|dash|python\S*|perl|curl|wget|chmod|chown|vi|nano|dd|systemctl|rpm)(?:\s|$)'
+    condition: event
+
+falsepositives:
+    - None known

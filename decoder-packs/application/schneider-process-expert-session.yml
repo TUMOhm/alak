@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: schneider-process-expert-session
+version: "1.0.0"
+vendor: Schneider Electric
+name: Schneider Process Expert Session
+description: Decodes what engineers do in EcoStruxure Process Expert, session, person and command.
+priority: 31
+format: schneider-process-expert-session
+event_name: ENGINEERING.COMMAND
+category: AuditTrail
+
+logsource:
+  product: schneider
+  service: engineering
+  category: audit
+
+match:
+  literals:
+    - ' User:'
+    - 'Session [Id:'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} +\d+ [\d:]+ (?<host>\S+) )?(?:[\w.-]+: )?\d{4}-\d\d-\d\d [\d:.]+ (?<lvl>[A-Z]+) +\[T \d+\] Session \[Id:\S* System:(?<sys>\S*) User:(?<user>[^ \]]*)[^\]]*\] (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    system: sys
+    event_text: text

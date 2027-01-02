@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloudflare Tunnel Run From An Unusual Place
+id: ef078501-df03-515f-bcd5-50918fabd348
+status: stable
+description: The tunnel program of Cloudflare runs as it was downloaded, or from a folder of users or of Windows. Through it a computer inside the network can be reached from outside.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1572
+    - attack.t1090
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'tunnel'
+        CommandLine|re:
+            - '(?i)\bcloudflared-windows-\w+(?:\.exe)?"?\s.{0,200}\btunnel\b'
+            - '(?i):\\(?:Users|ProgramData|PerfLogs|Temp|Windows)\\[^"\n]{0,160}\.exe"?\s.{0,120}\btunnel\s.{0,80}\brun\s.{0,60}--token\s'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'tunnel'
+        ScriptBlockText|re:
+            - '(?i)\bcloudflared-windows-\w+(?:\.exe)?"?\s.{0,200}\btunnel\b'
+            - '(?i):\\(?:Users|ProgramData|PerfLogs|Temp|Windows)\\[^"\n]{0,160}\.exe"?\s.{0,120}\btunnel\s.{0,80}\brun\s.{0,60}--token\s'
+    condition: (start and command) or script
+falsepositives:
+    - A test of an administrator

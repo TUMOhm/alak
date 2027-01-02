@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program That Runs As SYSTEM Overwritten From A User's Folder
+id: 9375f546-5439-5c30-b24e-f566ba57585c
+status: experimental
+description: A program in a user's folder wrote the elevation service of a browser or the rules file of the print driver. Windows runs both as SYSTEM, and only an installer may write them. Seen with the Windows Installer fault InstallerFileTakeOver (CVE-2021-41379) and the tool GooseEgg of APT28 (CVE-2022-38028).
+references:
+    - https://www.microsoft.com/en-us/security/blog/2024/04/22/analyzing-forest-blizzards-custom-post-compromise-tool-for-exploiting-cve-2022-38028-to-obtain-credentials/
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1574.010
+
+logsource:
+    product: windows
+    category: file_event
+
+detection:
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith:
+            - '\elevation_service.exe'
+            - '\MPDW-constraints.js'
+    user_program:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+    filter_own:
+        # A browser that a user installed for themselves keeps its own copy below the same folder.
+        TargetFilename|contains: ':\Users\'
+    filter_setup:
+        Image|re: '(?i)\\(?:setup|\w{0,40}(?:installer|update\w{0,10}))\.exe$'
+    condition: written and user_program and not filter_own and not filter_setup
+
+falsepositives:
+    - None known in ordinary work

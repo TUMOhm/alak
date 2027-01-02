@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request Whose Whole Content Is Encoded Text
+id: d05e2d16-baf7-5713-9419-57e3882c4342
+status: stable
+description: A browser name sends to a script on the server a content that is nothing but one long encoded word, with no name of a field. Forms and interfaces give their fields names; implants send their reports so.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1132.001
+    - attack.t1071.001
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)\.(?:php|aspx?|jsp|cgi)(?:\?|$)'
+    body:
+        post_body|re: '^[A-Za-z0-9+/]{40,}={0,2}$'
+    condition: request and path and body
+falsepositives:
+    - A program that hands in encoded files

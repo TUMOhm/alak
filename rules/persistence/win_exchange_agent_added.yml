@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Agent Added To Exchange By A Command
+id: eff15d68-8cac-5424-ac08-63776ab5c01d
+status: stable
+description: A transport agent sees every mail. Intruders add their own to read mail and to stay.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'TransportAgent'
+        CommandLine|re:
+            - '(?i)\b(?:Install|Enable)-TransportAgent\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'TransportAgent'
+        ScriptBlockText|re:
+            - '(?i)\b(?:Install|Enable)-TransportAgent\b'
+    condition: (start and command) or script
+falsepositives:
+    - Installing a mail filter

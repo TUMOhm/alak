@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 ftp1 pure-ftpd: (?@192.0.2.6) [WARNING] Authentication failed for user [malee]

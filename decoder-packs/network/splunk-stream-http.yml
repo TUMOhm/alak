@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-stream-http
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Stream, web requests
+description: Decodes web requests that Splunk Stream reads from the network.
+priority: 32
+format: splunk-stream-http
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: splunk
+  service: stream
+  category: webserver
+
+match:
+  literals:
+    - '"endtime":"'
+    - '"timestamp":"'
+    - '"uri_path":'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: timestamp
+  client_ip: src_ip
+  destination_ip: dest_ip
+  source_port: src_port
+  destination_port: dest_port
+  http_method: http_method
+  request_path: uri_path
+  status_code: status
+  attributes:
+    http_host: site
+    query: uri_query
+    user_agent: http_user_agent
+    referer: http_referrer
+    post_body: form_data
+    http_length: bytes_out
+    request_length: bytes_in

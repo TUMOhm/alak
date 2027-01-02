@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-key-vault-audit
+version: "1.0.0"
+vendor: Microsoft
+name: Azure Key Vault Audit
+description: Decodes the audit log of Azure Key Vault, operation, result, person, address and vault.
+priority: 31
+format: azure-key-vault-audit
+event_name: KEYVAULT.AUDIT
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: keyvault
+  category: audit
+
+match:
+  literals:
+    - '"AuditEvent"'
+    - '"operationName"'
+    - '"callerIpAddress"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: callerIpAddress
+  user_id: identity.claim.upn
+  attributes:
+    audit_action: operationName
+    result: resultType
+    result_text: resultSignature
+    vault: resourceId
+    app_id: identity.claim.appid
+    object_name: properties.id
+    user_agent: properties.clientInfo

@@ -13,6 +13,7 @@ using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Trust.Security.Core.Models.Risk;
+using Tum.Trust.Security.Core.Models.Sigma;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Infrastructure.Detection;
 
@@ -42,6 +43,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private readonly Tum.Trust.Security.Core.Interfaces.Logging.ITumPiiSanitizer? _pii;
     private readonly ILogSourceActivityTracker? _sourceTracker;
     private readonly IIocMatcher? _ioc;
+    private readonly AttackPathTracker? _paths;
 
     public EventIngestionPipeline(
         ITumLogEngine engine,
@@ -61,8 +63,10 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         Tum.Siem.Application.Ports.Identity.ITenantContext? tenants = null,
         OtActuationLock? otLock = null,
         ILogSourceActivityTracker? sourceTracker = null,
-        IIocMatcher? ioc = null)
+        IIocMatcher? ioc = null,
+        AttackPathTracker? paths = null)
     {
+        _paths = paths;
         _ioc = ioc;
         _tenants = tenants;
         _otLock = otLock;
@@ -96,6 +100,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         var otSnapshot = SnapshotOtIdentity(entry);
+        string? person = AttackPathTracker.PersonOf(entry);   // raw, before masking
         // 1. Process log through TUMLog Core first (PII masking, Inbound threat detection, WORM Merkle chaining)
         // ISO-27001 guarantee: 100% of logs are committed to immutable WORM storage before downstream sampling.
         var processed = await _engine.LogAsync(entry, cancellationToken);
@@ -110,7 +115,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         ObserveIoc(processed);
-        return WithBehavior(processed, EvaluateSealed(processed));
+        return WithBehavior(processed, EvaluateSealed(processed, person));
     }
 
     /// <summary>Maximum number of events accepted in a single <see cref="IngestBatchAsync"/> call.</summary>
@@ -132,6 +137,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         // them in parallel first (TS-123). OT observation and routing run in list order before that, on the raw entries.
         var sealing = new Task<TumLogEntry>?[count];
         var canaries = entries.Select(e => e == null ? null : FindCanary(e)).ToList();   // raw, before masking
+        var people = entries.Select(e => e == null ? null : AttackPathTracker.PersonOf(e)).ToList();
         var routed = new IngestLogResponse?[count];
         var toSeal = new List<int>(count);
         var otSnapshots = new TumLogEntry?[count];
@@ -200,7 +206,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
                     continue;
                 }
 
-                results.Add(new IngestBatchResult(await ProcessSealedAsync(canaries[i], sealedEntry, cancellationToken).ConfigureAwait(false), null));
+                results.Add(new IngestBatchResult(await ProcessSealedAsync(canaries[i], people[i], sealedEntry, cancellationToken).ConfigureAwait(false), null));
             }
             catch (Exception ex)
             {
@@ -222,11 +228,11 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     {
         ArgumentNullException.ThrowIfNull(raw);
         ArgumentNullException.ThrowIfNull(sealedEntry);
-        return ProcessSealedAsync(FindCanary(raw), sealedEntry, cancellationToken);
+        return ProcessSealedAsync(FindCanary(raw), AttackPathTracker.PersonOf(raw), sealedEntry, cancellationToken);
     }
 
     /// <summary>Everything after the seal: canary report, then evaluation and behavioral scoring.</summary>
-    private async Task<IngestLogResponse> ProcessSealedAsync(Tum.Siem.Domain.Entities.Detection.CanaryTokenDto? canary, TumLogEntry sealedEntry, CancellationToken cancellationToken)
+    private async Task<IngestLogResponse> ProcessSealedAsync(Tum.Siem.Domain.Entities.Detection.CanaryTokenDto? canary, string? person, TumLogEntry sealedEntry, CancellationToken cancellationToken)
     {
         if (canary != null)
         {
@@ -234,7 +240,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         ObserveIoc(sealedEntry);
-        return WithBehavior(sealedEntry, EvaluateSealed(sealedEntry));
+        return WithBehavior(sealedEntry, EvaluateSealed(sealedEntry, person));
     }
 
     /// <summary>
@@ -367,7 +373,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     /// </summary>
     private IngestLogResponse? TryRouteTelemetry(TumLogEntry entry)
     {
-        if (_otTelemetry is not { IsEnabled: true } || _pii == null || !Tum.Log.Core.Models.OtSampleProvenance.IsDecodedSample(entry))
+        if (_otTelemetry is not { IsEnabled: true } || _pii == null || !Tum.Log.Core.Models.OtSampleProvenance.IsDecodedSample(entry) || !IsMeasurement(entry))
         {
             return null;
         }
@@ -402,6 +408,18 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         };
     }
 
+    /// <summary>
+    /// A value that a device on the inside reported. A request without a reading (who are you, give me your program), a
+    /// refused one, and anything from a public address goes to the rules instead: nothing in the OT store is judged by them.
+    /// </summary>
+    private static bool IsMeasurement(TumLogEntry entry)
+    {
+        string metric = TumLogAttributes.Get(entry, Tum.Log.Infrastructure.Decoders.OtFields.MetricName) ?? string.Empty;
+        bool reading = metric.Length > 0 || TumLogAttributes.Get(entry, Tum.Log.Infrastructure.Decoders.OtFields.MetricValue) != null;
+        return reading && !metric.StartsWith("Bad", StringComparison.OrdinalIgnoreCase)
+            && !(System.Net.IPAddress.TryParse(entry.ClientIp, out var ip) && !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip));
+    }
+
     private static TumLogEntry? SnapshotOtIdentity(TumLogEntry entry)
     {
         if (entry.EventName == null || !entry.EventName.StartsWith("OT.", StringComparison.Ordinal) || entry.Attributes == null)
@@ -429,7 +447,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private Tum.Siem.Domain.Entities.Detection.CanaryTokenDto? FindCanary(TumLogEntry entry)
         => _canaries?.FindIn(string.Join("\n", entry.PayloadSanitized, entry.RequestPath, entry.UserId, entry.EventName));
 
-    private IngestLogResponse EvaluateSealed(TumLogEntry processed)
+    private IngestLogResponse EvaluateSealed(TumLogEntry processed, string? person)
     {
         // 2. Smart In-Line Sampling Check for live analytics/alerting (Protects compute/memory from flash crowd saturation)
         var sampling = _governor.Evaluate(processed);
@@ -456,8 +474,16 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         // 4. Record into threat analytics and attack graph
         _analytics.RecordEvent(processed, sigmaMatches);
 
-        // 4b. Risk-based alerting per identity: many low signals about one account become one prioritized alert.
-        if (_identityRisk?.Observe(processed, sigmaMatches, risk.Score) is { } identityRisk)
+        // 4b. Signs too weak alone, joined by computer, user or address, become one alert with the whole path.
+        AttackPath? path = _paths?.Observe(_tenants?.TenantId ?? TenantIds.Default, processed, sigmaMatches, person);
+        if (path != null)
+        {
+            _ = InCallerTenant(() => ReportPathAsync(path, processed));
+        }
+
+        // 4c. Risk-based alerting per identity: many low signals about one account become one prioritized alert
+        // (unless the path of that same account was just reported).
+        if (_identityRisk?.Observe(processed, sigmaMatches, risk.Score) is { } identityRisk && path?.Kind != "user")
         {
             var rba = new AlertNotification
             {
@@ -534,6 +560,53 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
             SampledOut = false,
             SampleWeight = sampling.SampleWeight
         };
+    }
+
+    /// <summary>Seals the path as an event of its own, so that the console shows it and it outlives a restart, then alerts.</summary>
+    private async Task ReportPathAsync(AttackPath path, TumLogEntry last)
+    {
+        string title = $"Attack path: {path.Steps.Select(s => s.Rule).Distinct().Count()} different signs on {path.Kind} {path.Name}";
+        var attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [AttackPathTracker.EventsAttribute] = string.Join(',', path.Steps.Select(s => s.LogId)) };
+        if (TumLogAttributes.Get(last, TumLogAttributes.Hostname) is { Length: > 0 } host)
+        {
+            attributes[TumLogAttributes.Hostname] = host;
+        }
+
+        try
+        {
+            var sealedPath = await _engine.LogAsync(new TumLogEntry
+            {
+                TimestampUtc = last.TimestampUtc,
+                EventName = AttackPathTracker.EventName,
+                Category = LogCategory.SecurityThreat,
+                Severity = "Critical",
+                ApplicationName = "tum-siem",
+                Environment = last.Environment,
+                ClientIp = last.ClientIp,
+                UserId = AttackPathTracker.UserOf(last),
+                StandardAction = "ATTACK_PATH",
+                PayloadSanitized = title + "\n" + path.Describe(),
+                Attributes = attributes
+            }).ConfigureAwait(false);
+            _analytics.RecordEvent(sealedPath,
+                [new SigmaMatchResult { RuleId = "attack-path", RuleTitle = title, Level = SigmaRuleLevel.Critical, LogId = sealedPath.LogId, MatchedAtUtc = last.TimestampUtc }]);
+            await _alertDispatcher.DispatchAlertAsync(new AlertNotification
+            {
+                Title = title,
+                Description = path.Describe(),
+                RiskScore = Math.Min(100, 70 + (path.Points - AttackPathTracker.Threshold) / 3),
+                SeverityBand = RiskSeverityBand.Critical,
+                ClientIp = last.ClientIp,
+                Environment = last.Environment,
+                StandardAction = "ATTACK_PATH",
+                TimestampUtc = last.TimestampUtc,
+                LogEntry = sealedPath
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to report an attack path for EventId: {EventId}", LogText.Sanitize(last.LogId));
+        }
     }
 
     /// <summary>

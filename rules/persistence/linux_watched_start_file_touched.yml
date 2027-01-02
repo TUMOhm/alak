@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Watched Settings For Sign-In Or Start Touched
+id: c1fb63d2-4173-4ca8-a91e-04614a0d9e51
+status: stable
+description: The audit log names the sign-in scripts, the settings of SSH, sudo or doas, or the library loader. auditd writes such a record only for a file that a rule of the administrator watches, or that a watched system call used. The record does not say whether the file was changed; look at the other records with the same number.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1546.004
+    - attack.t1098.004
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: linux
+    service: auditd
+detection:
+    path:
+        EventName: 'FILE.PATH'
+        nametype: 'NORMAL'
+    place:
+        TargetFilename|re: '^/etc/(?:profile(?:\.d(?:/.*)?)?|ssh/sshd?_config(?:\.d/.*)?|sudoers(?:\.d(?:/.*)?)?|doas\.conf|bash\.bashrc|rc\.local)$'
+    condition: path and place
+falsepositives:
+    - Packages, administrators, and audit rules that also watch reading

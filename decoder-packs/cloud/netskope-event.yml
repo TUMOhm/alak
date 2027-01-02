@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netskope-event
+version: "1.0.0"
+vendor: Netskope
+name: Netskope Traffic Event
+description: Decodes the page, application and network events of Netskope.
+priority: 33
+format: netskope-event
+category: AuditTrail
+
+logsource:
+  product: netskope
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - '"ur_normalized"'
+    - '"traffic_type"'
+  condition: all
+  exclude_literals:
+    - '"alert_type"'
+    - '"audit_log_event"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: srcip
+  destination_ip: dstip
+  user_id: user
+  hostname: hostname
+  application_name: app
+  event_name: type
+  action: action
+  request_path: [url, page]
+  attributes:
+    audit_action: type
+    activity: activity
+    device_action: action
+    threat_name: malware_name
+    threat_category: malsite_category.0

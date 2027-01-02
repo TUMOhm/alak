@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Compiled In A Temporary Folder By Hand
+id: 85adfca7-d904-5ddd-b094-8d116f6b1c29
+status: stable
+description: The compiler of Windows made a program from source text in a temporary folder. Malware arrives as text and is only turned into a program here.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1027.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:csc|vbc|jsc|ilasm)(?:\.exe)?"?\s(?:[^@]{0,200}\s)?"?(?:[a-z]:\\users\\[^@\\]{1,60}\\appdata\\|[a-z]:\\(?:programdata|temp|perflogs|windows\\temp|users\\public)\\|%te?mp%)[^@"]{1,160}\.(?:cs|vb|js|il|txt)\b'
+    condition: start and command
+falsepositives:
+    - Developers; programs that compile themselves

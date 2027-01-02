@@ -324,12 +324,12 @@ public sealed class DecodersController : ControllerBase
         var rawLines = new List<string>();
         if (!string.IsNullOrEmpty(request.RawLog))
         {
-            rawLines.Add(request.RawLog);
+            rawLines.AddRange(LogDecoderPipeline.SplitRecords(request.RawLog));
         }
 
         if (request.RawLogs is { Count: > 0 })
         {
-            rawLines.AddRange(request.RawLogs);
+            rawLines.AddRange(request.RawLogs.SelectMany(LogDecoderPipeline.SplitRecords));
         }
 
         if (rawLines.Count == 0)

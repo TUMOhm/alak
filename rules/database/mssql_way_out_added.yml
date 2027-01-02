@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Link Or Job With A Command Added In SQL Server
+id: 2542ef49-f5f3-5591-9a5b-c3a19f7fbe78
+status: stable
+description: Somebody linked another database server or added a step that runs a program to a job of SQL Server.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.persistence
+    - attack.t1505.001
+    - attack.t1053.005
+    - attack.t1021
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)sp_addlinkedserver|sp_addlinkedsrvlogin|sp_serveroption.{0,100}rpc|sp_add_jobstep.{0,400}(?:cmdexec|powershell|activescripting)|sp_add_external_library|create\s+assembly|\bxp_(?:dirtree|fileexist|subdirs|regwrite|regdeletevalue)\b'
+    condition: event and text
+
+falsepositives:
+    - Setup by an administrator

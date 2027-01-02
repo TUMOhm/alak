@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apache22-error
+version: "1.0.0"
+vendor: Apache
+name: Apache 2.2 Error
+description: Decodes the error log of Apache before version 2.4: files asked for that do not exist and requests it cannot read.
+priority: 32
+format: apache22-error
+event_name: WEB.ERROR
+category: AuditTrail
+
+logsource:
+  product: apache
+  service: error
+  category: webserver
+
+match:
+  literals:
+    - '] [error] [client '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[[^\]]+\] \[(?<sev>error)\] \[client (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\] (?<msg>(?:File does not exist|script not found or unable to stat|Invalid (?:URI|method) in request|request failed|client denied by server configuration)\b.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  message: msg
+  severity: sev

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Tool Made To Send Its Own Sign-in
+id: ee5a40db-45aa-534b-82ab-65bd220923e3
+status: stable
+description: certutil or curl was told to sign in to another computer with the account that runs it. Whoever owns that computer gets the password hash and can guess or pass on the sign-in.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1187
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    certutil:
+        # Asks for root certificates from a share and signs in there with the account of the computer or user.
+        CommandLine|re: '(?i)\bcertutil(?:\.exe)?"?\s.{0,40}[-/]syncwithwu\s+"?\\\\'
+    curl:
+        CommandLine|re: '(?i)\bcurl(?:\.exe)?"?\s(?:.{0,200}\s)?(?:-u\s*"?:"?\s.{0,120}--(?:ntlm|negotiate)|--(?:ntlm|negotiate)\s.{0,120}-u\s*"?:"?(?:\s|$))'
+    filter_own_proxy:
+        CommandLine|re: '(?i)\s(?:-x|--proxy|--proxy-(?:ntlm|negotiate))\s'
+    condition: start and (certutil or (curl and not filter_own_proxy))
+falsepositives:
+    - An administrator who tests single sign-on of a web server

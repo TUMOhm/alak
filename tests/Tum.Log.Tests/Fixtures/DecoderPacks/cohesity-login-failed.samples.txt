@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 14:20:39 coh1 cluster_audit: {"Timestamp" : "2026-12-31T07:19:27.512Z", "AttributeMap" : {}, "EntityType" : "Access Token", "EntityId" : "7", "EntityName" : "somchai", "User" : "", "Domain" : "local", "Action" : "Create", "Description" : "@local attempted to generate new access token for user somchai on domain local from 192.0.2.5 failed with error Invalid Username or Password specified.", "ClusterInfo" : "ClusterName: coh1, ClusterId: 77"}

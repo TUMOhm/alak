@@ -18,9 +18,11 @@ detection:
         CommandLine|contains:
             - 'esxcli'
             - 'vim-cmd'
+            - 'grep vmx'
         CommandLine|re:
             - '\besxcli\s[^\n;|&]*\bvm\s+process\s+list'
             - '\bvim-cmd\s+vmsvc/getallvms'
+            - '\bps\b[^\n;&]{0,40}\|\s*grep\s+vmx\b'
     condition: command
 falsepositives:
     - Administrators and backup products

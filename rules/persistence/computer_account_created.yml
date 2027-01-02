@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Account Added To The Domain
+id: 49e904e4-a8c6-5cbc-96d4-3405731e26ed
+status: stable
+description: A computer account was made in the domain. Normal when a computer joins. Any user may add ten of them by default, which some attacks need, so look at who did it.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4741'
+    condition: event
+falsepositives:
+    - Every new computer

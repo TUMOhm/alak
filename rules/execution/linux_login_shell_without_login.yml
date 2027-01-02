@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell On A Terminal That Belongs To No Sign-In
+id: 92736a12-21ba-5fdb-b584-7dde75f38206
+status: stable
+description: The audit log sees a shell start on a terminal, and the session belongs to no account that signed in. A way round the sign-in of telnet or SSH looks so, and so does a shell in a container.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1078
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    selection:
+        # By name: on Alpine the program is /bin/busybox.
+        PayloadSanitized|re: '\bcomm="(?:ba|da|a|z|k)?sh"'
+    terminal:
+        PayloadSanitized|re: '\btty=pts'
+    nobody:
+        PayloadSanitized|re: '\bauid=(?:4294967295|unset|-1)\b'
+    condition: selection and terminal and nobody
+falsepositives:
+    - Shells opened in containers

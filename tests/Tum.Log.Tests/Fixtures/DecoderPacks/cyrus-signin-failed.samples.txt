@@ -1,0 +1,3 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 mail1 cyrus/imap[5355]: badlogin: host6.example.net [192.0.2.6] plaintext malee SASL(-13): authentication failure: checkpass failed
+Dec 31 10:00:00 mail1 imapd[18454]: badlogin: host6.example.net [192.0.2.6] CRAM-MD5 [SASL(-13): authentication failure: incorrect digest response]

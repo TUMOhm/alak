@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 13:12:14 cam2 "SaveConfig" { "Address" : "192.0.2.37", "Data" : "VideoColor", "User" : "somchai" }

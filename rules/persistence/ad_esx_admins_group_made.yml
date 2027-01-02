@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Group ESX Admins Made
+id: e1adf18c-1890-5d7c-bf18-44341d9a3f2b
+status: experimental
+description: Somebody made a domain group named ESX Admins or renamed one to it. Every ESXi computer that belongs to the domain gives this group all rights without asking (CVE-2024-37085). Ransomware groups such as Storm-0506 and Storm-1175 make it to take over and encrypt all virtual computers at once. A company makes it once in its life, if ever.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2024/07/29/ransomware-operators-exploit-esxi-hypervisor-vulnerability-for-mass-encryption/
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1136.002
+    - attack.privilege_escalation
+    - attack.t1098
+    - attack.t1068
+
+logsource:
+    product: windows
+
+detection:
+    made:
+        EventID:
+            - '4727'
+            - '4731'
+            - '4754'
+            - '4744'
+            - '4749'
+            - '4759'
+        TargetUserName: 'ESX Admins'
+    renamed:
+        EventID: '4781'
+        NewTargetUserName: 'ESX Admins'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)(?:\bgroup\s+"?ESX Admins"?\s.{0,80}/add|New-ADGroup\b.{0,120}ESX Admins)'
+    condition: made or renamed or command
+
+falsepositives:
+    - The day on which you join ESXi to the domain and make the group on purpose

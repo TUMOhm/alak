@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[Thu Dec 31 10:00:00 2026] [error] [client 192.0.2.6] ModSecurity: [file "/etc/httpd/modsecurity.d/10_asl_rules.conf"] [line "635"] [id "340069"] [rev "4"] [msg "Atomicorp.com: Web vulnerability scanner"] [severity "CRITICAL"] Access denied with code 403 (phase 2). Pattern match "x" at REQUEST_URI. [hostname "www.example.com"] [uri "/index.php"] [unique_id "Uo"]

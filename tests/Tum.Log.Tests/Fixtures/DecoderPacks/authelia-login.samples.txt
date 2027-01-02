@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+time="2022-03-30T14:28:52+02:00" level=debug msg="Successful 1FA authentication attempt made by user 'somchai'" method=POST path=/api/firstfactor remote_ip=10.0.0.5

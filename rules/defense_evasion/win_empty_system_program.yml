@@ -12,6 +12,9 @@ logsource:
 detection:
     selection:
         CommandLine|re: '(?i)^"?([a-z]:\\windows\\(system32|syswow64)\\)?(wermgr|werfault|dllhost|svchost|searchprotocolhost|backgroundtaskhost)(\.exe)?"?\s*$'
+    selection_build:
+        # Tools of .NET that do nothing without a file to work on.
+        CommandLine|re: '(?i)^"?[a-z]:\\windows\\microsoft\.net\\framework(64)?\\v[\d.]+\\(aspnet_compiler|aspnet_regbrowsers|aspnet_regsql|regasm|regsvcs|installutil|vbc|jsc|applaunch|caspol|addinprocess32|cvtres)\.exe"?\s*$'
     filter_windows_parent:
         ParentImage:
             - 'C:\Windows\System32\services.exe'
@@ -27,6 +30,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (selection and not filter_windows_parent) and not filter_script_log
+    condition: ((selection or selection_build) and not filter_windows_parent) and not filter_script_log
 falsepositives:
     - Old antivirus products that start svchost.exe to test the system

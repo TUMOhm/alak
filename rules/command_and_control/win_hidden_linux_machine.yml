@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Emulator QEMU Runs With A Door For SSH On Windows
+id: 217f0ff7-1e1f-5d40-9d6c-3b51e2c43f24
+status: stable
+description: A small virtual computer runs without a window and takes connections. Ransomware groups keep their tools inside it, where the protection of Windows does not see them.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1564.006
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bqemu-system-\w+(?:\.exe)?"?\s.{0,600}\bhostfwd=tcp:[^:]{0,20}:\d{1,5}-[^:]{0,20}:(?:22|3389|4444|1080)\b'
+            - '(?i)\bqemu-system-\w+(?:\.exe)?"?\s.{0,600}(?:-display\s+none|-nographic)\b.{0,400}\b(?:-netdev|-nic)\b|\bqemu-system-\w+(?:\.exe)?"?\s.{0,400}\b(?:-netdev|-nic)\b.{0,400}(?:-display\s+none|-nographic)\b'
+    place:
+        Image|re: '(?i)\\(?:Android\\Sdk|Docker|Program Files)\\'
+    condition: start and command and not place
+falsepositives:
+    - A developer who tests other processors

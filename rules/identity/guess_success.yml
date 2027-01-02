@@ -22,6 +22,7 @@ detection:
             - 'mysql'
             - 'mssql'
             - 'postgresql'
+            - 'macos'
     entra:
         logsource.service: 'signinlogs'
         error_code: '0'
@@ -30,6 +31,34 @@ detection:
         logsource.product: 'aws'
         EventName: 'CONSOLELOGIN'
         PayloadSanitized|re: '"ConsoleLogin"\s*:\s*"Success"'
-    condition: service or entra or aws
+    more_service:
+        EventName: 'AUTH.LOGIN'
+        logsource.product:
+            - 'dovecot'
+            - 'postfix'
+            - 'mysql'
+            - 'mssql'
+            - 'mongodb'
+            - 'postgresql'
+            - 'authelia'
+            - 'authentik'
+            - 'cas'
+            - 'cassandra'
+            - 'crushftp'
+            - 'cursor'
+            - 'elasticsearch'
+            - 'forgerock'
+            - 'gitlab'
+            - 'grafana'
+            - 'keycloak'
+            - 'mattermost'
+            - 'odoo'
+            - 'redmine'
+            - 'sendmail'
+            - 'sftpgo'
+            - 'teleport'
+            - 'vaultwarden'
+    condition: (service or entra or aws) or (more_service or entra or aws)
+
 falsepositives:
     - Every ordinary sign-in

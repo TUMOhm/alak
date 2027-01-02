@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<189> Dec 31 10:09:03 sw1 CMDLOGGER[emWeb]: cmd_logger_api.c(83) 29333 %% NOTE CLI:192.0.2.11:somchai:User  logged in

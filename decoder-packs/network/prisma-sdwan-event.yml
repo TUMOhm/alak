@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: prisma-sdwan-event
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: Prisma SD-WAN Device Event
+description: Decodes the messages of Prisma SD-WAN (CloudGenix) devices.
+priority: 47
+format: prisma-sdwan-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: prisma_sdwan
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'ION_HOST="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:\d )?(?:[\w.-]+:? )?(?:- - -  ?)?ION_HOST="(?<dev>[^"]*)" DEVICE_TIME="[^"]*" (?:\w+="[^"]*" )*?MSG="(?<text>[^"]*)"(?: SEVERITY="(?<lvl>[^"]*)")?(?: PROCESS_NAME="(?<mod>[^"]*)")?(?:.*? USER="(?<user>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    message_text: text
+    message_level: lvl
+    module: mod
+    device_name: dev

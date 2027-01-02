@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: anthropic-audit-interface
+version: "1.0.0"
+vendor: Anthropic
+name: Claude Activity Log from the Interface
+description: Decodes the activity log of a Claude organisation in the short form without the second number of the organisation.
+priority: 32
+format: anthropic-audit-interface
+event_name: ANTHROPIC.AUDIT
+category: AuditTrail
+
+logsource:
+  product: anthropic
+  service: audit
+
+match:
+  literals:
+    - '"organization_id"'
+    - '"activity_'
+    - '"actor"'
+    - '"created_at"'
+  condition: all
+  exclude_literals:
+    - '"organization_uuid"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: actor.ip_address
+  user_id: [actor.email_address, actor.unauthenticated_email_address]
+  timestamp: created_at
+  attributes:
+    audit_action: type
+    actor_type: actor.type
+    role: [current_role, role, invited_role]
+    setting_enabled: [enabled, compliance_api_logging_enabled, compliance_api_enabled]
+    target: [mcp_server_name, user_email, invited_email, role_id, principal_id, token_name]

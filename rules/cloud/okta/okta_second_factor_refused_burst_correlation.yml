@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Second Factor Wrong Again And Again
+id: b4a93b09-555a-5fef-a147-642b163c2c90
+status: stable
+description: The second factor of one account was wrong ten times within ten minutes. The password is known already, and somebody guesses the code.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1621
+    - attack.t1110
+correlation:
+    type: event_count
+    rules:
+        - da544a93-7baa-54c3-adf5-7dc7b21fa5c8 # okta_second_factor_refused
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - A phone whose clock is wrong

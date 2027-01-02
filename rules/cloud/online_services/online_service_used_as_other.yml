@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Works As Another User Of An Online Service
+id: b81abab4-e333-54e9-b465-2b71d98f0b84
+status: stable
+description: An administrator signed in as another person at OneLogin, Atlassian, Salesforce, GitLab or Bitwarden, or the support of the maker entered Databricks. What follows is written down under the name of that person.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    onelogin:
+        logsource.product: 'onelogin'
+        event_type_id: '3'
+    atlassian:
+        logsource.product: 'atlassian'
+        audit_action:
+            - 'user_logged_in_as_user'
+    salesforce:
+        logsource.product: 'salesforce'
+        audit_action:
+            - 'LoginAs'
+    gitlab:
+        logsource.product: 'gitlab'
+        audit_action|contains: 'impersonation'
+    bitwarden:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'Organization_VaultAccessed'
+    dropbox:
+        logsource.product: 'dropbox'
+        PayloadSanitized|contains: '"sign_in_as_session_start"'
+    zendesk:
+        logsource.product: 'zendesk'
+        source_label: 'Account Assumption'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action: 'login'
+        PayloadSanitized|contains: '"GENIE_AUTH"'
+    condition: onelogin or atlassian or salesforce or gitlab or bitwarden or dropbox or zendesk or databricks
+falsepositives:
+    - Support that looks at a problem of a user

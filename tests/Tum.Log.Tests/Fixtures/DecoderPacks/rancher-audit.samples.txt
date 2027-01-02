@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+{"auditID":"40bd4e40","requestURI":"/v3/schemas","user":{"name":"user-7xk2p","group":["system:authenticated"]},"method":"GET","remoteAddr":"192.0.2.9:50112","requestTimestamp":"2027-01-02T10:22:43+07:00","responseTimestamp":"2027-01-02T10:22:43+07:00","responseCode":200}

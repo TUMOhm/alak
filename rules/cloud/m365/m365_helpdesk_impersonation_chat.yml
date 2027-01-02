@@ -21,6 +21,7 @@ detection:
     foreign:
         PayloadSanitized|re: '"HasForeignTenantUsers"\s*:\s*true'
     name:
+        # The name before the @ is masked when the event is stored; attackers name the domain or the display name the same way
         PayloadSanitized|re: '(?i)"(UserId|UPN|DisplayName)"\s*:\s*"[^"]*(help[ ._-]?desk|it[ ._-]support|service[ ._-]?desk|tech[ ._-]?support|microsoft[ ._-]security|security[ ._-]team)'
     condition: selection and foreign and name
 falsepositives:

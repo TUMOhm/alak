@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Role With Dangerous Rights Made In Google Cloud
+id: 12d3ff8e-df5c-5a4b-bce6-a74fba361257
+status: stable
+description: A role was made or changed so that it may give rights away, work as a service account or make its keys.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    m:
+        protoPayload.methodName|contains:
+            - 'iam.admin.v1.CreateRole'
+            - 'iam.admin.v1.UpdateRole'
+    r:
+        PayloadSanitized|re: '(?i)(?:setIamPolicy|serviceAccounts\.(?:actAs|getAccessToken|signBlob|signJwt|implicitDelegation)|serviceAccountKeys\.create|iam\.roles\.update)"'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and m and r and not bad
+falsepositives:
+    - A role for a deployment program

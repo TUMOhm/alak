@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: airlock-execution
+version: "1.0.0"
+vendor: Airlock Digital
+name: Airlock Digital Execution
+description: Decodes programs that Airlock Digital judged, file, command, publisher, parent and user.
+priority: 30
+format: airlock-execution
+event_name: APPCONTROL.EVENT
+category: AuditTrail
+
+logsource:
+  product: airlock
+  service: execution
+  category: audit
+
+match:
+  literals:
+    - '"ppolicy"'
+    - '"policyver"'
+    - '"pprocess"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: username
+  hostname: hostname
+  attributes:
+    event_type: type
+    file_name: filename
+    process_command: commandline
+    publisher: publisher
+    parent_name: pprocess
+    sha256: sha256

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cpanel-access
+version: "1.0.0"
+vendor: cPanel
+name: cPanel And WHM Access Log
+description: Decodes the access log of cPanel, WHM and webmail, address, user, page, answer, kind of sign-in and port.
+priority: 18
+format: cpanel-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: hostingpanel
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '" 2083'
+    - '" 2087'
+    - '" 2082'
+    - '" 2086'
+    - '" 2095'
+    - '" 2096'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) \S+ (?<user>\S+) \[\d\d/[\w/]+:[\d:]+ [+-]\d{4}\] "(?<m>[A-Z]+) (?<path>\S+)[^"]*" (?<status>\d{3}) \d+ "[^"]*" "(?<ua>[^"]*)" "(?<how>[^"]*)" "[^"]*" (?<port>\d{4})$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  request_path: path
+  http_method: m
+  status_code: status
+  attributes:
+    user_agent: ua
+    auth_method: how
+    server_port: port

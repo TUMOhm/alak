@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<14>Dec 30 20:15:00 pa-1 1,2026/12/30 20:15:00,001606000001,CONFIG,0,0,2026/12/30 20:15:00,192.0.2.10,,set,somchai,Web,Succeeded, config shared local-user-database user test,0,0x0

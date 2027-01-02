@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"addr.remote":"192.0.2.7:45210","cluster_name":"teleport.example.com","code":"T1000I","ei":0,"event":"user.login","method":"local","success":true,"time":"2026-12-31T18:06:32Z","uid":"597bf08b","user":"somchai"}

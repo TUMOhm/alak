@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Data Hidden In Places Of The Component Service
+id: e9c13a1c-f9ec-5bbe-8e59-fc74ff644339
+status: stable
+description: A file that only the component service of Windows makes was written or removed by another program, or a script stored binary data under the settings for sound files. The spying program Snake keeps its parts there.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1027.011
+    - attack.t1564
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    file:
+        EventID:
+            - '11'
+            - '23'
+            - '26'
+        TargetFilename|re: '(?i)\\Windows\\(Registration\\[^\\]+\.crmlog|System32\\Com\\comadmin\.dat)$'
+    filter_service:
+        Image|re: '(?i)\\(System32|SysWOW64)\\(svchost|dllhost)\.exe$|\\(TiWorker|TrustedInstaller|msiexec)\.exe$'
+    registry:
+        EventID: '13'
+        TargetObject|contains: '\.wav\OpenWithProgIds\'
+        Details: 'Binary Data'
+        Image|re: '(?i)\\(reg|powershell|pwsh|regedit|wscript|cscript|rundll32)\.exe$'
+    condition: (file and not filter_service) or registry
+falsepositives:
+    - None known

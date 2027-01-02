@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-nxos-command
+version: "1.0.0"
+vendor: Cisco
+name: Cisco NX-OS commands
+description: Decodes the commands that Cisco NX-OS sends to syslog from its accounting log.
+priority: 31
+format: cisco-nxos-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: nxos
+  category: audit
+
+match:
+  literals:
+    - '-AAA_ACCOUNTING_MESSAGE: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%AAA-\d-AAA_ACCOUNTING_MESSAGE: update:(?:(?<src>[0-9a-fA-F:.]+)@)?(?<line>[^:]*):(?<user>[^:]*):(?<cmd>.*?)(?: \((?<res>SUCCESS|FAILURE|REDIRECT)\))?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    command: cmd
+    terminal: line
+    outcome: res

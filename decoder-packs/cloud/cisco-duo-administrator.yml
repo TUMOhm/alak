@@ -6,7 +6,7 @@ id: cisco-duo-administrator
 version: "1.0.0"
 vendor: Cisco
 name: Duo administrator log
-description: Decodes the administrator log of the Duo Admin API: what an administrator changed.
+description: Decodes the administrator log of the Duo Admin API, what an administrator changed.
 priority: 33
 format: cisco-duo-administrator
 event_name: DUO.ADMIN
@@ -22,8 +22,11 @@ match:
     - '"isotimestamp"'
     - '"action"'
     - '"username"'
-    - '"object"'
+    - '"timestamp"'
   condition: all
+  exclude_literals:
+    - '"access_device"'
+    - '"factor"'
 
 parse:
   primitive: json

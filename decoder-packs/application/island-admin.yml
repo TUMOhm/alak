@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: island-admin
+version: "1.0.0"
+vendor: Island
+name: Island Admin Actions
+description: Decodes what administrators did in the console of the Island browser.
+priority: 32
+format: island-admin
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: island
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"actionDomain"'
+    - '"entityType"'
+    - '"actionType"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: sourceIp
+  user_id: [email, apiKeyName]
+  attributes:
+    audit_action: actionType
+    object_type: entityType
+    target_type: entityType
+    target: entityName
+    area: actionDomain
+    role: roleName

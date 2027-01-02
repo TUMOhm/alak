@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Sensor Reports Unusual Behaviour Of A Computer Or User
+id: a15a0014-4ab4-52b8-b9b4-4e69deb25675
+status: experimental
+description: Darktrace or Netskope compared a computer or user with its usual behaviour and reported a difference, or Netskope reported malware or a compromised account.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.discovery
+    - attack.command_and_control
+    - attack.t1071
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    darktrace:
+        logsource.product: 'darktrace'
+        logsource.service: 'breach'
+    netskope:
+        logsource.product: 'netskope'
+        alert_type:
+            - 'malware'
+            - 'Malware'
+            - 'uba'
+            - 'UBA'
+            - 'Compromised Credential'
+            - 'Malsite'
+            - 'malsite'
+            - 'Remediation'
+            - 'quarantine'
+            - 'watchlist'
+            - 'Watchlist'
+            - 'Security Assessment'
+    condition: darktrace or netskope
+falsepositives:
+    - New equipment or new work of a person

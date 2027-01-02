@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Error Reporter Does Something Else
+id: 13182db2-ef7a-5355-a6ae-e558de1b87d9
+status: stable
+description: The program that sends error reports wrote a program or a library, started a shell, or took full control of another program. It never does this by itself: malware hides inside it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.t1036
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        Image|endswith: '\wermgr.exe'
+        TargetFilename|re: '(?i)\.(exe|dll|sys|ps1|bat|vbs|js|scr)$|\\(pkcs11|key[34])\.(txt|db)$'
+    child:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\wermgr.exe'
+        Image|endswith:
+            - '\conhost.exe'
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\net.exe'
+            - '\whoami.exe'
+            - '\nltest.exe'
+            - '\ipconfig.exe'
+            - '\svchost.exe'
+    access:
+        EventID: '10'
+        SourceImage|endswith: '\SysWOW64\wermgr.exe'
+        GrantedAccess:
+            - '0x1fffff'
+            - '0x1f3fff'
+    filter_report:
+        TargetImage|endswith: '\WerFault.exe'
+    condition: file or child or (access and not filter_report)
+falsepositives:
+    - None known

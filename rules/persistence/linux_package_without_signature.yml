@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Package Without A Signature Installed
+id: 077dae8e-b9c9-53fb-a44c-2906ed719512
+status: stable
+description: Somebody installed an RPM package whose signature was missing or not checked. Packages run their own commands as root.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1195.002
+    - attack.t1546.016
+logsource:
+    product: linux
+    service: auditd
+detection:
+    event:
+        EventName: 'AUDIT.SOFTWARE_UPDATE'
+        operation: 'install'
+        signature_good: '0'
+        result: 'success'
+    by_someone:
+        login_user|re: '\S'
+    condition: event and by_someone
+falsepositives:
+    - A package the company makes itself and does not sign

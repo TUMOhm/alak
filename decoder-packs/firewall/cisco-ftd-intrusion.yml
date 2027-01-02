@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ftd-intrusion
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Firewall Intrusion (syslog)
+description: Decodes the intrusion event 430001 that Cisco Secure Firewall (FTD) sends as text.
+priority: 31
+format: cisco-ftd-intrusion
+event_name: FW.INTRUSION
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: cisco
+  service: secure_firewall
+  category: ids
+
+match:
+  literals:
+    - '-430001: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<ts>[A-Z]\w+ +\d+ \d{4} [\d:]+|\d+-[\w:.+-]+?):? )?(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)*(?<host>[\w.-]*)[: ]*%\w+-\d-(?<id>430001): (?:.*?, )??SrcIP: (?<src>[0-9a-fA-F:.]+), DstIP: (?<dst>[0-9a-fA-F:.]+),(?: \w+: (?<spt>\d+), \w+: (?<dpt>\d+),)?.*? Protocol: (?<proto>[^,]+)(?:.*?, Priority: (?<prio>\d+))?(?:.*?, SID: (?<sid>\d+))?(?:.*?, Message: (?<rule>.+?), \w+: (?<class>[^,]+))?(?:.*?, User: (?:No Auth[^,]*|(?<user>[^,]+)))?(?:.*?, InlineResult: (?<act>[^,]+))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  user_id: user
+  hostname: host
+  timestamp: ts
+  action: act
+  attributes:
+    device_action: act
+    message_id: id
+    rule_priority: prio
+    signature_id: sid
+    rule_name: rule
+    alert_category: class

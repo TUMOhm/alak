@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Short Connection To A Low Port
+id: e3ba8daa-63ec-5266-a2be-ba4303b61b56
+status: stable
+description: One connection that carried almost nothing. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: tumlog
+detection:
+    flow:
+        EventName:
+            - 'NET.FLOW'
+            - 'NET.CONNECT'
+            - 'FW.CONNECTION'
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'IDS.FLOW'
+    low_port:
+        DestinationPort|re: '^\d{1,4}$'
+    little:
+        BytesReceived|re: '^(?:\d{1,2}|[12]\d\d)$'
+    ordinary:
+        DestinationPort:
+            - '53'
+            - '80'
+            - '123'
+            - '443'
+    condition: flow and low_port and little and not ordinary
+falsepositives:
+    - Every connection of this kind

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<10>Dec 31 10:00:00 dlp1 DLP - INCADD incident_id="1.12815.10" managed_device_id="1" number_of_incidents="2" incident_status="New,Audit Only" matched_policies_by_severity="High:Patients / numbers over 25 " action_taken="NET_NS_H" matches="55" protocol="SMTP" http_url="" inspected_document="Report.XLSX" source="malee@example.com" source_ip="192.0.2.6" source_port="21752" destination="a@example.net" destination_ip="203.0.113.7" destination_port="25"

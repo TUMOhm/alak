@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trend Vision One Rates A Technique Critical
+id: 9a104b29-87f8-50c2-b88f-eea14f33820e
+status: stable
+description: Trend Vision One observed an attack technique and gives it the highest risk.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'TREND.TECHNIQUE'
+        finding_severity|re: '(?i)^critical$'
+    condition: event
+
+falsepositives:
+    - A penetration test

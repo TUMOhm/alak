@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"EventTime":"2026-12-31T10:00:00.000Z","User":"malee@example.com","UserId":"1af3","Category":"Record","LogSource":"api","LogType":"Audit","Description":"malee updated record 7","SourceIp":"192.0.2.6","ActionType":"Update","EventOutcome":"Success","Endpoint":"/app/a1","IsAdmin":true,"AuthenticationType":"JWT"}

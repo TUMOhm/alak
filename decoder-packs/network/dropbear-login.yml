@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dropbear-login
+version: "1.0.0"
+vendor: Dropbear
+name: Dropbear SSH Sign-in
+description: Decodes accepted sign-ins of the small SSH server Dropbear on routers and access points.
+priority: 31
+format: dropbear-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: dropbear
+  service: ssh
+  category: authentication
+
+match:
+  literals:
+    - 'auth succeeded for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:dropbear)(?:\[\d+\])?: (?:\[\d+\] )?(?<how>Password|Pubkey|PAM password) auth succeeded for ''(?<user>[^'']*)'' (?:with .*? )?from (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  user_id: user
+  attributes:
+    client_address: src
+    method: how

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name Blocked By Pi-hole
+id: 827fc51c-8ae9-513c-a3c3-767d046847fc
+status: stable
+description: Pi-hole refused a name that stands in its lists. Mostly advertising; dns_blocked_name_correlation looks for a name that is asked again and again.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DNS.BLOCKED'
+    condition: event
+
+falsepositives:
+    - Advertising

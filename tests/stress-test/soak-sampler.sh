@@ -11,7 +11,7 @@ set -u
 DURATION="$1"; OUT="$2"
 : "${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}"
 CH_USER="${CLICKHOUSE_USER:-tum_admin}"
-ch() { docker exec alak-clickhouse-sink clickhouse-client --user "$CH_USER" --password "$CLICKHOUSE_PASSWORD" -q "$1" 2>/dev/null; }
+ch() { docker exec alak-clickhouse clickhouse-client --user "$CH_USER" --password "$CLICKHOUSE_PASSWORD" -q "$1" 2>/dev/null; }
 
 echo "utc,elapsed_s,ch_rows,ch_bytes_on_disk,ch_active_parts,worm_bytes,appliance_health,appliance_mem,appliance_cpu,ch_mem,ch_cpu,query_ms,probe_ok" > "$OUT" || { echo "cannot write $OUT" >&2; exit 1; }
 start=$(date +%s)
@@ -23,9 +23,9 @@ while :; do
   parts=$(ch "SELECT count() FROM system.parts WHERE database='tum_siem' AND active")
   worm=$(docker exec alak sh -c 'du -sb /app/tum_logs 2>/dev/null | cut -f1')
   health=$(docker inspect alak --format '{{.State.Health.Status}}')
-  stats=$(docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}' alak alak-clickhouse-sink)
+  stats=$(docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}' alak alak-clickhouse)
   amem=$(echo "$stats" | awk '/^alak /{print $2}'); acpu=$(echo "$stats" | awk '/^alak /{print $NF}')
-  cmem=$(echo "$stats" | awk '/alak-clickhouse-sink/{print $2}'); ccpu=$(echo "$stats" | awk '/alak-clickhouse-sink/{print $NF}')
+  cmem=$(echo "$stats" | awk '/alak-clickhouse/{print $2}'); ccpu=$(echo "$stats" | awk '/alak-clickhouse/{print $NF}')
   q0=$(date +%s%3N)
   if ch "SELECT count() FROM tum_siem.tum_security_logs WHERE client_ip = '203.0.113.77'" >/dev/null; then
     q1=$(date +%s%3N); qms=$((q1 - q0)); ok=1

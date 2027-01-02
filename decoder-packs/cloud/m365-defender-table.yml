@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-defender-table
+version: "1.0.0"
+vendor: Microsoft
+name: Defender XDR other tables
+description: Decodes the other tables of the Defender XDR streaming API: sign-ins, registry, mail and events of Azure and containers.
+priority: 45
+format: m365-defender-table
+category: AuditTrail
+
+logsource:
+  product: m365
+  service: defender_table
+  category: audit
+
+match:
+  literals:
+    - '"AdvancedHunting-'
+  condition: any
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [properties.Timestamp, time]
+  hostname: properties.DeviceName
+  client_ip: [properties.RemoteIP, properties.IPAddress, properties.SenderIPv4]
+  user_id: [properties.AccountUpn, properties.AccountName, properties.InitiatingProcessAccountUpn, properties.InitiatingProcessAccountName]
+  event_name: [properties.ActionType, properties.DeliveryAction]
+  attributes:
+    table: category
+    action_type: properties.ActionType

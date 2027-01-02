@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Put On A Web Server By PUT Or MOVE
+id: 4a65e91d-a2bc-54a1-823e-ffe2204c4ac4
+status: stable
+description: A web server accepted a request that stores a script file on it. Look at the file and who sent it.
+level: high
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1190
+    - attack.t1505.003
+
+logsource:
+    category: webserver
+
+detection:
+    request:
+        PayloadSanitized|re: '(?i)\b(?:PUT|MOVE) /[^ ?]*\.(?:aspx?|ashx|asmx|cer|php\d?|phtml|phar|jspx?|jsw|cfm|war)(?:/|%20|::\$DATA)?(?:\?\S*)?\s'
+        StatusCode:
+            - 200
+            - 201
+            - 204
+    condition: request
+
+falsepositives:
+    - A developer who uploads by WebDAV

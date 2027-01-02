@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Developer Tool Starts A Program Or Library From An Open Folder
+id: 1a94aec0-5b69-5f09-8169-48f62261e2c8
+status: stable
+description: A tool for developers or testers, signed by Microsoft, started something from a folder that anybody may write to. Such tools get around the lists of allowed programs.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1127
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:cdb|ntsd|windbg|bginfo|csi|rcsi|fsi|fsianycpu|coregen|te|mftrace|dxcap|wfc|remote|dbgsrv|adplus|appcert|acccheckconsole|agentexecutor|applauncher|devtoolslauncher|defaultpack|intellitrace|pixtool|vsjitdebugger|vsdiagnostics|vsiisexelauncher|vslaunchbrowser|vsls-agent|vstest\.console|xbootmgr|xbootmgrsleep|openconsole|microsoft\.nodejstools\.pressanykey|microsoft\.xsldebugger\.host|microsoft\.codecoverage\.console|visualuiaverifynative|texttransform(?:core)?|dotnet-(?:counters|trace)|nuget\.build\.tasks\.console|mpiexec|sqltoolsps|dnx)(?:\.exe)?"?\s(?:.{0,200}[\s":=])?(?:[a-z]:\\users\\[^"]{1,160}|[a-z]:\\(?:programdata|temp|perflogs|windows\\temp)\\[^"]{1,160}|%te?mp%[^"]{0,120}|\\\\[\w.-]+\\[^"]{1,160})\.(?:exe|dll|bat|cmd|ps1|vbs|js|wsc|bgi|wds|csx?|fsscript|fsx|xoml|xml|txt|tt|msi)\b'
+            - '(?i)\bmsdeploy(?:\.exe)?"?\s.{0,120}-dest:runCommand='
+            - '(?i)\bdevinit(?:\.exe)?"?\s+run\s.{0,80}https?://'
+            - '(?i)\bwsb(?:\.exe)?"?\s+start\s.{0,40}--config\s.{0,300}(?:LogonCommand|MappedFolder)'
+            - '(?i)\bsigntool(?:\.exe)?"?\s.{0,80}/dlib\s+"?[a-z]:\\(?:users|temp|programdata)\\'
+            - '(?i)\bappvlp(?:\.exe)?"?\s+(?:\\\\|powershell|cmd|mshta|[a-z]:\\users\\)'
+            - '(?i)\bcdb(?:\.exe)?"?\s.{0,120}\.shell\b'
+            - '(?i)\\bginfo(?:64)?(?:\.exe)?"?\s+\\\\\d'
+    build:
+        ParentImage|re: '(?i)\\(?:devenv|msbuild|vstest\.console|rider64|code|jenkins|agent\.worker|testhost)\.exe$'
+    condition: start and command and not build
+falsepositives:
+    - Developers and testers at work

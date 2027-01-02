@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: moveit-sftp-auth-failed
+version: "1.0.0"
+vendor: Progress
+name: Progress Sign-in Failed
+description: Reads refused sign-ins of the SFTP server of MOVEit Transfer.
+priority: 30
+format: moveit-sftp-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: moveit
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ''' was denied authentication with authenticator'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:.]+ #\w+ z\w+ <\d+> \(\d+\) [\w.]+: User ''(?<user>[^'']*)'' was denied authentication with authenticator: (?<why>\S+);'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    reason: why

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Of A Program Written To A File By A Debug Tool
+id: 5fce0372-3577-54c3-875b-f79c9707da9c
+status: stable
+description: A tool for finding errors wrote the whole memory of a program to a file. If that program is the sign-in process, the file holds the passwords of everybody who is signed in.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:createdump|dump64)(?:\.exe)?"?\s+(?:-\w+\s+)*\S*.{0,160}\.dmp\b'
+            - '(?i)\bdumpminitool(?:\.x86|\.arm64)?(?:\.exe)?"?\s.{0,200}--dumptype\s+full'
+            - '(?i)\btttracer(?:\.exe)?"?\s.{0,40}-dumpfull\b'
+            - '(?i)\bsqldumper(?:\.exe)?"?\s+\d+\s+0\s+0x0?1100?(?::40)?\b'
+            - '(?i)\bprocdump(?:64)?(?:\.exe)?"?\s.{0,40}-md\s+"?[a-z]:\\[^"]{1,160}\.dll'
+    test:
+        ParentImage|re: '(?i)\\(?:dotnet|vstest\.console|testhost[\w.]*|sqlservr)\.exe$'
+    condition: start and command and not test
+falsepositives:
+    - Support of Microsoft and developers

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jamf-pro-login
+version: "1.0.0"
+vendor: Jamf
+name: Jamf Pro Sign-in
+description: Decodes accepted sign-ins on a Jamf Pro server.
+priority: 31
+format: jamf-pro-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: jamf
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '- username='
+    - ', status=Successful '
+    - ', ipAddress='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\{"time":"[^"]*","message":")?(?:\[JSSACCESSLOG\] )?\d{4}-\d\d-\d\d[T ][\d:,]+ - username=(?<user>[^,]*), status=(?<why>Successful (?:Login|token creation)[^,]*), ipAddress=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]), entryPoint=(?<svc>[^"\n]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    service_name: svc
+    client_address: src

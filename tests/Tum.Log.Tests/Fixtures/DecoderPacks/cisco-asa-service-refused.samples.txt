@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<163>Dec 30 20:15:00 fw-1 %ASA-3-710003: TCP access denied by ACL from 203.0.113.9/52749 to outside:192.0.2.1/22

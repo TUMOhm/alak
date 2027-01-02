@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<158>Jan  2 09:10:11 b1-edge1 velocloud.sdwan: ACTION=VCF Open FW_POLICY_NAME=lan SID=0000012278 SEGMENT_NAME=Global Segment IN="IFNAME" PROTO=TCP SRC=10.0.0.44 DST=203.0.113.20 SPT=51000 DPT=443 DEST_NAME=Internet-via-gateway-3

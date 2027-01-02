@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Over RADIUS Refused By Windows
+id: e7bab0c9-48ac-5199-9aaa-8adf63c56f08
+status: stable
+description: The network policy server of Windows refused a name or password for the VPN or wireless network. Counted by the rule for many.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        provider: 'Microsoft-Windows-Security-Auditing'
+        EventID:
+            - '6273'
+        ReasonCode:
+            - '8'
+            - '16'
+            - '34'
+    condition: event
+falsepositives:
+    - Mistyped passwords

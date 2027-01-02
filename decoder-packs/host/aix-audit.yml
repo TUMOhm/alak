@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aix-audit
+version: "1.0.0"
+vendor: IBM
+name: IBM AIX Audit
+description: Decodes the audit trail of IBM AIX that is printed as text, event, account, program and result.
+priority: 33
+format: aix-audit
+event_name: AIX.AUDIT
+category: AuditTrail
+
+logsource:
+  product: aix
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - 'No associated roles'
+    - ' OK '
+    - ' FAIL'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )? *(?<type>[A-Z]+_\w+) +(?<prog>\S+) +(?<user>\S+) +(?<real>\S+) +(?<ok>OK|FAIL\w*) +\d+ \w{3} \d{4} [\d:.]+ +(?:No associated roles|[\w., ]*?roles?\S*) *(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_type: type
+    program: prog
+    real_user: real
+    result: ok
+    message_text: text

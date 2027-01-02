@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-kerberos-failed
+version: "1.0.0"
+vendor: Zeek
+name: Zeek Kerberos Sign-in Failed
+description: Decodes wrong passwords in the Kerberos log of Zeek (JSON).
+priority: 31
+format: zeek-kerberos-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: zeek
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"id.orig_h"'
+    - '"success":false'
+    - 'KDC_ERR_PREAUTH_FAILED'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  destination_port: id.resp_p
+  user_id: client
+  attributes:
+    client_address: id.orig_h
+    reason: error_msg

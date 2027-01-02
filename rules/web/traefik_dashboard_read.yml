@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Page Of A Proxy Read From The Internet
+id: a5170fbb-2731-56fd-833a-7872e08d820f
+status: stable
+description: Somebody on the internet read the page or interface of Traefik or HAProxy that shows all servers behind it, and the proxy answered.
+level: medium
+tags:
+    - attack.discovery
+    - attack.initial_access
+    - attack.t1595.002
+    - attack.t1133
+
+logsource:
+    product: tumlog
+
+detection:
+    page:
+        PayloadSanitized|re: '"(?:GET|POST|PUT) /(?:api/(?:rawdata|overview|http/(?:routers|services|middlewares)|entrypoints)|dashboard/|haproxy\?stats|haproxy/stats)\S* HTTP/[\d.]+" 200\b'
+    proxy:
+        PayloadSanitized|contains:
+            - 'api@internal'
+            - 'dashboard@internal'
+            - 'haproxy'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '127.0.0.0/8'
+    condition: page and proxy and not inside
+
+falsepositives:
+    - An administrator at home

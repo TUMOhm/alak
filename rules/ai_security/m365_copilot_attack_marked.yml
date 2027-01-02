@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Marks An Attack On Copilot
+id: 88c24da1-43e1-53ec-9118-193ad71fb6f0
+status: stable
+description: The audit log of Microsoft 365 marks a prompt to Copilot as an attempt to break its rules, or a document that Copilot read as one with hidden orders for it.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.defense_evasion
+    - attack.t1211
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'CopilotInteraction'
+    marked:
+        PayloadSanitized|re: '"(?:JailbreakDetected|XPIADetected)"\s{0,2}:\s{0,2}"?true'
+    condition: selection and marked
+falsepositives:
+    - People who try out what Copilot refuses

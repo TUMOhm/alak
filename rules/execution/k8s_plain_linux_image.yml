@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Starts A Plain Linux Image
+id: 4c3d2da9-bcc2-55a5-a516-16faef1f0de5
+status: stable
+description: A pod uses the image of a bare Linux system or a collection of network tools. Programs bring their own image; people take a bare one to work by hand in the cluster.
+level: low
+tags:
+    - attack.execution
+    - attack.t1610
+    - attack.t1204.003
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    selection:
+        http_status|startswith: '2'
+        k8s_verb: 'create'
+        k8s_resource:
+            - 'pods'
+            - 'deployments'
+            - 'daemonsets'
+            - 'jobs'
+            - 'cronjobs'
+            - 'events'
+        k8s_image|re: '(^|,)((docker\.io/)?(library/)?(alpine|ubuntu|debian|centos|fedora|busybox)|(docker\.io/)?(kalilinux|nicolaka|parrotsec)/[\w.-]+)(:[\w.-]+)?(,|$)'
+    condition: selection
+falsepositives:
+    - Tests
+    - Helper containers that prepare a pod

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Command Tool Used To Download A File
+id: 01339284-e739-54fa-95f3-c4642318e9c9
+status: stable
+description: The command tool of SQL Server was given a web address as its input. It then fetches the file like a browser, without the mark that Windows puts on downloads.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\sqlcmd.exe'
+    web:
+        CommandLine|re: '(?i)[-/](i|-input-file)\s+"?https?://'
+    condition: process and web
+falsepositives:
+    - None known

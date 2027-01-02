@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Blocked An Address After Many Errors
+id: b6687a7b-c250-57e2-a284-ca8ffef4cb78
+status: stable
+description: MySQL or MariaDB blocked an address because of many broken connections. Scanners and programs that guess passwords cause this.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'Host .{1,80} is blocked because of many connection errors'
+    condition: event
+
+falsepositives:
+    - A monitoring check that only opens the port

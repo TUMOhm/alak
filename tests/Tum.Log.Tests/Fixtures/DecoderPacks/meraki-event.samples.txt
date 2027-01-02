@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>1 1798636500.230797660 AP_1 events type=8021x_eap_success radio='1' vap='3' client_mac='00:00:5E:00:53:E9' client_ip='192.0.2.70' identity='somchai@example.com' aid='1187092323'

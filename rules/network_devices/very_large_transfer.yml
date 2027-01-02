@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Large Transfer In One Connection
+id: 39b01959-1a78-5a09-807a-b9368b50d957
+status: experimental
+description: A firewall, proxy or VPN gateway closed one connection that carried ten gigabytes or more. The record does not say in which direction, so it is low: backups, system images and video do this, and so does an attacker who takes files.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1048
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    bytes:
+        BytesReceived|re: '^\d{11,}$'
+    sent:
+        bytes_sent|re: '^\d{11,}$'
+    citrix:
+        logsource.product: 'citrix'
+        PayloadSanitized|re: 'Total_bytes_(?:send|recv) \d{11,}\b'
+    condition: bytes or sent or citrix
+falsepositives:
+    - A download of a system image, a backup, video

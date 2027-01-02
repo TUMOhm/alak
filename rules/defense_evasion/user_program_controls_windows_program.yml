@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Takes Full Control Of A Simple Windows Program
+id: e4b7e00e-00b0-5a61-afea-74218a42d787
+status: stable
+description: A program from a user folder opened Notepad or another simple Windows program with full rights. Starting the program gives these rights too, for example to show a text file after setup; malware does it to hide its own code inside.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+logsource:
+    product: windows
+detection:
+    access:
+        EventID: '10'
+        SourceImage|re: '(?i)^[A-Z]:\\(Users\\[^\\]+\\(Downloads|Desktop|Documents|Music|Videos|Pictures|AppData\\Local\\Temp)|Users\\Public|Temp|ProgramData)\\'
+        TargetImage|re: '(?i)\\(notepad|calc|write|wordpad|mspaint|dllhost|rundll32|werfault|wermgr|svchost|gpupdate|runtimebroker|sihost|regsvr32|taskhostw)\.exe$'
+        GrantedAccess:
+            - '0x1fffff'
+            - '0x1f3fff'
+    condition: access
+falsepositives:
+    - Setup programs that open a text file or start a helper of Windows

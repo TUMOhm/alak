@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service With The Name Of A Known Worm
+id: 02d0f483-bb85-5ef1-a075-6c3f28cf4163
+status: experimental
+description: A service was installed whose name belongs to the worm WannaCry. It spreads through the holes in file sharing closed by MS17-010 (CVE-2017-0143, CVE-2017-0144, CVE-2017-0145) and still goes around in old networks.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1543.003
+    - attack.lateral_movement
+    - attack.t1210
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID:
+            - '7045'
+            - '4697'
+        ServiceName|re: '(?i)^mssecsvc2\.\d$'
+    condition: event
+
+falsepositives:
+    - None known in ordinary work

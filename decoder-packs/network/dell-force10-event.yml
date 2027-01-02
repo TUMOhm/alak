@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-force10-event
+version: "1.0.0"
+vendor: Dell
+name: Dell Force10 Event
+description: Decodes the other messages of Dell Force10 switches.
+priority: 45
+format: dell-force10-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: fastpath
+  category: network
+
+match:
+  literals:
+    - ' %IFMGR-'
+    - ' %ARPMGR-'
+    - ' %CHMGR-'
+    - ' %SYS-'
+    - ' %SPANMGR-'
+    - ' %OSPF-'
+    - ' %BGP-'
+    - ' %STACKMGR-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+)(?:: (?<host>\w[\w.-]*): | (?:\w[\w.-]*:? +)?))?(?:\w[\w.-]*: )?%(?:STKUNIT\d+-\w+:\w+|RPM\d+-\w+:\w+|SYSTEM(?:-\w+:\w+)?) %(?<fac>[A-Z]+)-(?<lvl>\d)-(?<mn>\w+): (?<text>\S{1,60}(?:\s.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_name: mn
+    message_text: text

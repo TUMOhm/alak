@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"type": "GENERATED_THREAT", "origins": ["CLOUD_EVENTS"], "actors": [{"id": "a1", "name": "malee", "type": "USER"}], "resources": [{"id": "r1", "name": "db1", "type": "DATABASE"}], "severity": "LOW", "status": "OPEN", "description": "First use of a service"}

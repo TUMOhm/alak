@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Of vCenter Used By A Script On ESXi
+id: 3585abc2-05d4-55de-b8e4-014ad35cd2da
+status: stable
+description: A script signed in to an ESXi server as vpxuser. vCenter alone knows the password of this account and signs in with a program of its own, so somebody took the password out of the database of vCenter.
+level: high
+tags:
+    - attack.initial_access
+    - attack.lateral_movement
+    - attack.t1078.002
+    - attack.t1021
+
+logsource:
+    product: tumlog
+
+detection:
+    signin:
+        EventName: 'AUTH.LOGIN'
+        UserId: 'vpxuser'
+        user_agent|re: '(?i)pyvmomi|python|powercli|powershell|govc|govmomi|ruby|curl|go-http|perl|mozilla'
+    condition: signin
+
+falsepositives:
+    - A test of the maker of the server

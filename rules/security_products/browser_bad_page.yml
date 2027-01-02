@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Protection Caught A Dangerous Page
+id: 80a06b27-38fc-5226-a6d0-187b27fe2326
+status: stable
+description: The protected browser or the isolating proxy met a false sign-in page, malware or a page of high risk.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+
+logsource:
+    product: tumlog
+
+detection:
+    finding:
+        EventName: 'BROWSER.FINDING'
+        finding_type|re: '(?i)phishing|malware'
+    action:
+        logsource.product: 'island'
+        logsource.service: 'browser'
+        device_action|re: '(?i)block|isolat|warn'
+        details|re: '(?i)malicious|malware|phishing'
+    menlo:
+        logsource.product: 'menlo'
+        EventName: 'PROXY.REQUEST'
+    menlo_risk:
+        risk|re: '(?i)^(?:high|critical)$'
+    menlo_kind:
+        web_category|re: '(?i)phishing|malware|malicious|botnet|command and control'
+    condition: finding or action or (menlo and (menlo_risk or menlo_kind))
+
+falsepositives:
+    - Pages that are wrongly rated

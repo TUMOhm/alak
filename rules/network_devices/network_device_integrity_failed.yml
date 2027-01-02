@@ -1,0 +1,68 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Of A Network Device Do Not Match The Original
+id: 4b6fd023-76df-530c-a3dc-b90b3c4b79c0
+status: experimental
+description: The check of its own files found changed or unknown files on a firewall, router or gateway, or an image without a valid signature. A half finished update does this; so does a program that an attacker left on the device. Save the evidence before you restart or reset it.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.persistence
+    - attack.t1554
+    - attack.t1601.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    words:
+        PayloadSanitized|re:
+            - '(?i)(?:new|mismatched|modified|unexpected) (?:or mismatched )?files? (?:was |were )?(?:found|detected)'
+            - '(?i)integrity (?:check\w* |verification |test )?(?:\w+ )?(?:failed|failure|violation|error)'
+            - '(?i)(?:image|firmware|signature|package|file system|boot\w*) (?:\w+ )?(?:verification|validation|authentication|check) (?:has )?(?:failed|failure)'
+            - '(?i)(?:unsigned|uncertified|unauthorized|tampered) (?:firmware|image|software|package)|firmware (?:is|was) (?:not certified|unsigned|tampered)|BIOS_SIGNATURE|SIGNATURE_VERIFICATION_FAILED|SECURE_BOOT\w*FAIL'
+    kernel:
+        PayloadSanitized|re: 'veriexec: (?:fingerprint mismatch|no fingerprint|no signature)|ima: .{0,40}invalid-signature'
+    update:
+        PayloadSanitized|re: '(?i)signature (?:database|update)|\b(?:no|0|without) (?:new|mismatched|modified|unexpected)|ESP|IPSEC|HMAC|IKE|certificate'
+    condition: (device and words and not update) or kernel
+falsepositives:
+    - An update that was interrupted

@@ -23,6 +23,10 @@ detection:
             - 'microsoft.insights/actionGroups/delete'
             - 'Microsoft.Security/alertsSuppressionRules/write'
             - 'Microsoft.Network/networkWatchers/flowLogs/delete'
+            - 'Microsoft.Network/networkWatchers/delete'
+            - 'microsoft.insights/alertRules/delete'
+            - 'microsoft.insights/metricAlerts/delete'
+            - 'microsoft.insights/scheduledQueryRules/delete'
             - 'Microsoft.EventHub/namespaces/delete'
     filter_steps:
         resultType:

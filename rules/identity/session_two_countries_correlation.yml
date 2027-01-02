@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Sign-in Session Used From Two Countries
+id: f09929ed-7155-56be-a224-ec73a1e82129
+status: stable
+description: The same session at Okta or Entra ID was used from two countries within an hour. A session stays in one browser, so somebody may have copied its cookie.
+level: high
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1539
+    - attack.t1550.004
+correlation:
+    type: value_count
+    rules:
+        - b513a55a-a60a-5d39-b2e0-7159950b1cb9 # okta_session_used
+        - 0e005a64-68bb-423f-b00f-4191d52b34bd # entra_signin_ok
+    group-by:
+        - UserId
+        - session_id
+    field: country
+    timespan: 1h
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - A user who switches a VPN on or off
+    - A phone whose provider leaves the country at another point

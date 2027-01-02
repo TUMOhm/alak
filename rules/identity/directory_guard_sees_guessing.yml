@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Directory Guard Sees Guessing Or Theft Of Accounts
+id: 5cc1f4e9-b189-5961-ad5e-0a41f29e8f9b
+status: stable
+description: The analysis of StealthINTERCEPT or Netwrix Threat Prevention names an attack on the directory, such as guessing of passwords, tickets that were forged or a copy of the directory.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DIRECTORY.ATTACK'
+        finding_title|re: '(?i)brute|guess|spray|golden|forged|pass.the|replication|dcsync|lateral|horizontal|kerberoast|bad user|breached|impersonat|injection'
+    condition: event
+
+falsepositives:
+    - A service account with an old password

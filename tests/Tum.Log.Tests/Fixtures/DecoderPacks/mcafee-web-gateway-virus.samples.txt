@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:01 mwg1 mwg: Virus Found Alert#015#012#015#012* DateTime: [02/Jan/2027:10:00:01 +0700]#015#012#015#012* Cliet IP Address: 10.0.0.31#015#012#015#012* Virus Name: JS/Exploit-Blacole.mq#015#012#015#012* URL: http://www.example.net/page.php#015#012

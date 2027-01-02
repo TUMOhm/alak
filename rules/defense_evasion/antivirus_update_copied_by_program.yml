@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Of The Antivirus Update Handled By A Foreign Program
+id: cc944169-3c3f-59d8-908c-77af30e92997
+status: stable
+description: A program outside Windows downloaded or unpacked the update package of Microsoft Defender. Attacks on Defender trick it with its own files to read or replace what only the system may touch.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1562.001
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    file:
+        EventID:
+            - '11'
+            - '23'
+            - '26'
+        TargetFilename|re: '(?i)\\(mpengine\.dll|mpam-fe[^\\]*\.exe|mpasbase\.vdm|mpavbase\.vdm)$'
+        Image|re: '(?i)^[A-Z]:\\(Users|Temp|Tmp|ProgramData\\(?!Microsoft\\)|Perflogs)'
+    filter_browser:
+        Image|re: '(?i)\\(chrome|msedge|firefox|brave|opera)\.exe$'
+    condition: file and not filter_browser
+falsepositives:
+    - Tools that fetch the update by hand for computers without internet

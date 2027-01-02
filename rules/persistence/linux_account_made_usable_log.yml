@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Closed Linux Account Opened Again
+id: 5be51ddc-ed0c-5ea0-a582-f729d3675a18
+status: stable
+description: An account that could not sign in, because it was locked, had expired or had no shell, can do so again. Intruders use old accounts since nobody looks at them.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    event:
+        app_name:
+            - 'usermod'
+            - 'chsh'
+            - 'passwd'
+        syslog_message|re: '^(?:change user ''[^'']+'' shell from ''\S*(?:nologin|false)'' to ''\S*sh''|unlock user ''[^'']+'' password|change user ''[^'']+'' expiration from ''(?!never)[^'']+'' to ''(?:never|2[1-9]\d\d)|changed user ''(?:nobody|daemon|bin|www-data|sshd|mail|games|lp|sync|backup)'' shell to)'
+    condition: event
+falsepositives:
+    - An administrator who brings back an account

@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<14>Jan  2 10:00:01 vpn1 openvpnas: [-] AUTH ERROR: DENY: user in deny list. user=test5
+<14>Jan  2 10:00:02 vpn1 openvpnas: [-] VPN Auth Failed: 'local auth failed: password verification failed' [None]

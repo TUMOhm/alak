@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Letter With A Dangerous File Refused
+id: 480c80ba-bf9a-529d-b854-b8eff5b66454
+status: stable
+description: Postfix refused a letter because of the name or kind of its attachment.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '(?i)\breject: (?:mime_|nested_)?header Content-(?:Disposition|Type): .{0,200}name='
+    condition: event
+
+falsepositives:
+    - A customer who sends a program in good faith

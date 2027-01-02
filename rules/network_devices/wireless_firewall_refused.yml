@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Of An Aruba Controller Refused A Connection To A Guarded Port
+id: a551618d-3a96-5009-8844-c88f302d55af
+status: stable
+description: The firewall in an Aruba controller stopped a client or a stranger who wanted to reach the administration of a computer.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'aruba'
+        message_text|contains: 'action=deny'
+        message_text|re: '\bdstport=(?:22|23|135|139|445|1433|3306|3389|5432|5900|5985|5986)\b'
+    condition: event
+
+falsepositives:
+    - A guest with a laptop from work

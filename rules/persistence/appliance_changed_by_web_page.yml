@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Changed On Infoblox Or Proxmox
+id: 910661f3-ebb0-5ffe-b740-61612049f601
+status: stable
+description: Somebody changed, made or removed something on Infoblox or Proxmox through the web page or the interface for programs. This is the trace of who changed what; rules of their own judge the dangerous changes.
+level: low
+tags:
+    - attack.persistence
+    - attack.impact
+    - attack.t1098
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    infoblox:
+        PayloadSanitized|re: '\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]+\]: (?:Created|Modified|Deleted|Restored|Restarted|Uploaded|Downloaded|Imported|Exported) '
+    proxmox:
+        PayloadSanitized|re: '"(?:POST|PUT|DELETE) /api2/\w+/[^" ]* HTTP/[\d.]+" 200'
+    daily:
+        PayloadSanitized|re: '/api2/\w+/(?:access/ticket|access/openid|nodes/[^/"]+/(?:(?:qemu|lxc)/\d+/)?(?:vncproxy|termproxy|spiceproxy|vncshell|agent/(?:ping|network-get-interfaces|get-\w+)))'
+    condition: infoblox or (proxmox and not daily)
+
+falsepositives:
+    - Every planned change

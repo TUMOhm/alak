@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Varonis Saw Strange Use Of Files Or Accounts
+id: 9d039ea3-7f7d-5895-a9c7-242f18f7c223
+status: stable
+description: Varonis DatAdvantage raises an alert about files, mailboxes or accounts that are used in a strange way.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1005
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor|re: '(?i)^varonis'
+        cat: 'Alert'
+    named:
+        cs2|re: '(?i)abnormal|unusual|suspicious|lockout|lock-out|brute|ransom|crypto|encrypt|exfil|attack|malware|exploit|golden|kerber|ntds|atypical|privilege|administrative group|admin group|stale'
+    condition: event and named
+
+falsepositives:
+    - Backup programs and migrations

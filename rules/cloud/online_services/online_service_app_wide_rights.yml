@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: App Of Slack Gets Wide Rights
+id: 66f53719-82f2-54ec-a285-f3bfd1b92b8a
+status: stable
+description: An app of Slack may from now on read the messages or files of everybody, or administer the workspace, or it was let into more workspaces.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1528
+    - attack.t1098.001
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'app_scopes_expanded'
+            - 'app_installed'
+            - 'app_approved'
+    wide:
+        PayloadSanitized|re: '"(?:new_)?scopes"\s*:\s*\[[^\]]*"(?:admin|auditlogs|search:|files:read|[a-z]+:history)'
+    resources:
+        logsource.product: 'slack'
+        audit_action:
+            - 'app_resources_added'
+    condition: (slack and wide) or resources
+falsepositives:
+    - A new app that the administrators chose

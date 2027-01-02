@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>Jan  3 11:12:13 vpn-2 openvpnas[812]: [-] WEB OUT: "2027-01-03T11:12:13+0700 [-] Web login successful: user 'openvpn' from 198.51.100.44 to admin"
+<14>Jan  2 09:10:11 vpn-2 openvpnas: [-] [WEB] OUT: "2027-01-02T09:10:11+0700 [stdout#info] Web login authentication success: {'status': 0, 'user': 'somchai', 'reason': 'local auth succeeded', 'auth method': 'local', 'remote_address': '192.0.2.7'}"

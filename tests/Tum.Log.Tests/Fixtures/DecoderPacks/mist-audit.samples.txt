@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+{ "topic": "audits", "events": [ { "admin_name": "Somchai", "id": "a-4", "message": "Update Device \"Reception\"", "site_id": "site-1", "src_ip": "192.168.1.4", "timestamp": 1798858801.2 } ] }
+{ "topic": "audits", "events": [ { "admin_name": "Somchai", "id": "a-5", "message": "Update Device \"Reception\"", "site_id": "site-1", "src_ip": "192.168.1.5", "timestamp": 1798858801.2 } ] }
+{ "topic": "audits", "events": [ { "admin_name": "Somchai", "id": "a-6", "message": "Update Device \"Reception\"", "site_id": "site-1", "src_ip": "192.168.1.6", "timestamp": 1798858801.2 } ] }

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: atlassian-audit-interface
+version: "1.0.0"
+vendor: Atlassian
+name: Atlassian Data Center Audit from the Interface
+description: Decodes the audit log of Bitbucket, Jira and Confluence Data Center as their interface gives it.
+priority: 32
+format: atlassian-audit-interface
+category: AuditTrail
+
+logsource:
+  product: atlassian
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"affectedObjects"'
+    - '"actionI18nKey"'
+    - '"categoryI18nKey"'
+  condition: all
+  exclude_literals:
+    - '"auditType"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: source
+  user_id: author.name
+  event_name: type.action
+  attributes:
+    audit_action: type.action
+    audit_key: type.actionI18nKey
+    audit_category: type.category
+    object_1: affectedObjects.0.name
+    object_type: affectedObjects.0.type
+    change_1: changedValues.0.to
+    extra_1: extraAttributes.0.value
+    system: system

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<25>Jan  2 10:00:01 aps-1 arbor-networks-aps: Blocked Host: Blocked host 203.0.113.9 at 10:00 by Block Malformed SIP Traffic using UDP/5060 (SIP) destination 192.0.2.20 source port 5060,URL: https://aps-1.example.com/summary/

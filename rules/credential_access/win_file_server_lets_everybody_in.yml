@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Server Takes Every Password
+id: 919f35ae-9bab-5b8b-ab7e-aa8f45fa3278
+status: stable
+description: A file server let this computer in as a guest although it gave a name and a password. Programs that collect passwords in the network answer this way; some home storage boxes do too.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1557.001
+    - attack.t1187
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '31017'
+            - '31022'
+        provider: 'Microsoft-Windows-SMBClient'
+    condition: event
+falsepositives:
+    - Storage boxes that share without a password

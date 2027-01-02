@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<85>Dec 31 10:00:00 ex1 Exabeam: timestamp="2026-12-31T10:00:00.503+08:00" id="malee-2026" url="http://ex1/#sessions/malee-2026" score ="95" start_time="2026-12-31T10:00:00+0000" end_time="2026-12-31T10:00:00+0000" status="open" user="malee" src_host="pc14" src_ip="192.0.2.6" accounts="malee" labels="" assets="pc14" zones="z" top_reasons="First logon to workstation for user" reasons_count="10" events_count="1" alerts_count="0"

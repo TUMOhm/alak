@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: commvault-file-anomaly
+version: "1.0.0"
+vendor: Commvault
+name: Commvault File Anomaly
+description: Decodes that Commvault saw many files of a computer change their kind or content since the last backup.
+priority: 30
+format: commvault-file-anomaly
+event_name: BACKUP.EVENT
+category: AuditTrail
+
+logsource:
+  product: commvault
+  service: backup
+  category: audit
+
+match:
+  literals:
+    - '"anomaly_sub_type"'
+    - '"originating_client"'
+    - '"eventCodeString"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: originating_client
+  attributes:
+    event_type: anomaly_sub_type
+    finding_severity: severity
+    event_text: description
+    affected_files: affected_files_count

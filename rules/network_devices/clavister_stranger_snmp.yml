@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stranger Asks A Clavister Firewall Over SNMP
+id: 3880fd1d-bcdd-5b56-bc6d-d1d19fb2c3c0
+status: stable
+description: An address that is not allowed to do so asked a Clavister firewall for its data over SNMP.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'CLAVISTER.EVENT'
+        event_type: 'disallowed_sender'
+    condition: event
+
+falsepositives:
+    - A monitoring server that is not on the list yet

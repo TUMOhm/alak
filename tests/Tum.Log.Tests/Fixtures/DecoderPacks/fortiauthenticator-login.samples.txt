@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:01:01 fac1 fac_auth[1001]:  category="Authentication" action="login" user="admin" nas="203.0.113.9" typeid="20994" subcategory="Admin Auth" level="information" status="Success" msg="Local administrator authentication successful"
+<134>Jan  2 10:01:02 fac1 fac_auth[1001]:  category="Authentication" action="login" user="somchai" nas="10.0.0.4" typeid="20994" subcategory="Admin Auth" level="information" status="Success" msg="ok"
+<134>Jan  2 10:01:02 fac1 fac_auth[1001]:  category="Authentication" action="login" user="somchai" nas="10.0.0.5" typeid="20994" subcategory="Admin Auth" level="information" status="Success" msg="ok"
+<134>Jan  2 10:01:02 fac1 fac_auth[1001]:  category="Authentication" action="login" user="somchai" nas="10.0.0.6" typeid="20994" subcategory="Admin Auth" level="information" status="Success" msg="ok"

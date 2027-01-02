@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-stream-dns
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Stream, DNS
+description: Decodes DNS queries that Splunk Stream reads from the network.
+priority: 32
+format: splunk-stream-dns
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: splunk
+  service: stream
+  category: dns
+
+match:
+  literals:
+    - '"endtime":"'
+    - '"timestamp":"'
+    - '"query":'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: timestamp
+  client_ip: src_ip
+  destination_ip: dest_ip
+  source_port: src_port
+  destination_port: dest_port
+  attributes:
+    dns_query: [query, query.0]
+    dns_type: [query_type, query_type.0]
+    dns_answer: [host_addr, host_addr.0]
+    reply_code: [reply_code, reply_code.0]

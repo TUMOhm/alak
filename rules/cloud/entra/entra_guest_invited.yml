@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guest Invited To Entra ID
+id: a6843c54-abdb-5032-bc54-6f5a3ba3af36
+status: stable
+description: Somebody invited an account from outside into the tenant.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.003
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName: 'INVITE_EXTERNAL_USER'
+        properties.result: 'success'
+    condition: selection
+falsepositives:
+    - Work with partners

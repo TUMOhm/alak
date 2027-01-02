@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nextron-thor-finding
+version: "1.0.0"
+vendor: Nextron Systems
+name: THOR Scanner Finding
+description: Decodes findings of the THOR scanner, module, weight, file and user.
+priority: 30
+format: nextron-thor-finding
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: thor
+  service: scan
+  category: antivirus
+
+match:
+  literals:
+    - '"scanid"'
+    - '"log_version"'
+    - '"module"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: hostname
+  attributes:
+    finding_title: message
+    finding_severity: level
+    finding_type: module
+    file_name: [file.path, file, files.0.path]
+    threat_score: score

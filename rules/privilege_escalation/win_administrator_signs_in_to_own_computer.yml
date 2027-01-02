@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Signs In With Kerberos From The Computer Itself
+id: 1678a764-ca54-5dad-b58b-dd054e37fc2f
+status: stable
+description: The built-in administrator signs in over the network with a Kerberos ticket, and the connection comes from the computer itself. Tools that raise their rights with a borrowed ticket end like this; some management programs do too.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1558
+    - attack.t1550.003
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4624'
+        LogonType: '3'
+        AuthenticationPackageName: 'Kerberos'
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+        TargetUserName:
+            - 'Administrator'
+            - 'Administrateur'
+            - 'Administrador'
+    port:
+        IpPort:
+            - '0'
+            - '-'
+    condition: event and not port
+falsepositives:
+    - Management programs that connect to their own computer

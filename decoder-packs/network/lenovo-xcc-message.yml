@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lenovo-xcc-message
+version: "1.0.0"
+vendor: Lenovo
+name: Lenovo XClarity Controller Message
+description: Decodes every further message of the management card of Lenovo servers.
+priority: 32
+format: lenovo-xcc-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: lenovo
+  service: xcc
+  category: audit
+
+match:
+  literals:
+    - 'FQXSP'
+    - ' at IP address '
+    - 'Low Security Jumper'
+    - 'UEFI firmware'
+    - 'created by inband tool'
+    - 'UEFI setting has been changed'
+    - 'XCC SPI flash'
+    - 'UEFI SPI flash'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:XCC: |(?:\S+: )?FQXSP\S+ )[: -]*(?:Security: )?(?<text>.*?\bby user (?<user>[^\s.:]+).* (?:at IP address|from address) (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]).*|User (?<user>\S+) has .* at IP address (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]).*|(?:Low Security|UEFI firmware|Temporary user|Violation access) .*|IP address: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) had .*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    message_text: text

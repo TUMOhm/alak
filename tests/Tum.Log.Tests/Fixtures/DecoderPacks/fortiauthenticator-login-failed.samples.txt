@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 fac1 fac_auth[1001]:  category="Authentication" action="login" user="root" nas="203.0.113.9" typeid="20995" subcategory="Admin Auth" level="warning" status="Failed" msg="Local administrator authentication failed"
+<134>Jan  2 10:00:02 fac1 fac_auth[1003]: user=somchai level=notice action=login status=Failed Authentication failed for user somchai
+<132>Jan  2 09:10:11 fac-1 fac_auth[1001]:  category="Event" subcategory="Authentication" typeid=20102 level="warning" user="somchai" nas="" action="Login" status="Failed" Administrator 'somchai' login from 192.0.2.7 failed: invalid password

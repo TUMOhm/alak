@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Or Program File Of Linux Deleted
+id: a9cbdf2e-780e-5ea9-a71d-56451a2d5d9b
+status: stable
+description: Sysmon for Linux or the file watch of the agent saw a file vanish from the settings, the start files or the programs of the system. Alone it means nothing; linux_needed_system_files_wiped counts them.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    deleted:
+        EventName:
+            - 'FILE.DELETE'
+            - 'FIM.FILE_DELETED'
+    place:
+        TargetFilename|re: '^/(?:etc|boot|(?:usr/)?(?:bin|sbin|lib/systemd))/'
+    watched_place:
+        RequestPath|re: '^/(?:etc|boot|(?:usr/)?(?:bin|sbin|lib/systemd))/'
+    work:
+        TargetFilename|re: '\.(?:swp|tmp|lock|dpkg-\w+|rpm\w+)$|^/etc/(?:\.git|letsencrypt|alternatives|ssl/certs|rc\d\.d)/'
+    work_watched:
+        RequestPath|re: '\.(?:swp|tmp|lock|dpkg-\w+|rpm\w+)$|^/etc/(?:\.git|letsencrypt|alternatives|ssl/certs|rc\d\.d)/'
+    package:
+        Image|re: '/(?:dpkg\S*|rpm|dnf5?|yum|apt\S*|apk|pacman|zypper|snapd|git|python[\d.]*|perl|update-initramfs|update-ca-certificates|splunkd|puppet|ruby|chef-client)$'
+    condition: deleted and (place or watched_place) and not work and not work_watched and not package
+falsepositives:
+    - Every removal of a file

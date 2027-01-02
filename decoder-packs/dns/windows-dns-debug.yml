@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: windows-dns-debug
+version: "1.0.0"
+vendor: Microsoft
+name: Windows DNS Server Question
+description: A question in the debug log of the Windows DNS server.
+priority: 31
+format: windows-dns-debug
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - ' PACKET '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w.-]+(?:\[\d+\])?: )?\d[\d/.-]+ [\d:.]+ (?:[AP]M )?[0-9A-Fa-f]{1,5} PACKET +[0-9A-Fa-f]{8,16} (?<proto>UDP|TCP) Rcv (?<src>[0-9a-fA-F:.]+) +[0-9a-f]{4} +Q \[[0-9a-f]{4} [^\]]*\] (?<type>\w+) +\.?(?<name>\S+?)\.?$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  protocol: proto
+  attributes:
+    dns_query: name
+    dns_type: type

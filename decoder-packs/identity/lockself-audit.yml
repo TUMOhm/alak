@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lockself-audit
+version: "1.0.0"
+vendor: LockSelf
+name: LockSelf Audit
+description: Decodes what people do with the passwords and folders of the vault LockSelf.
+priority: 30
+format: lockself-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: lockself
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"organisationName"'
+    - '"logType"'
+    - '"logObject"'
+  condition: all
+  exclude_literals:
+    - '"Connection"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: userEmail
+  client_ip: userIp
+  attributes:
+    audit_action: logMessage
+    target: logObject
+    target_type: logType

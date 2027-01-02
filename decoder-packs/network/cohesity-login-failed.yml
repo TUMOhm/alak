@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cohesity-login-failed
+version: "1.0.0"
+vendor: Cohesity
+name: Cohesity Sign-in Failed
+description: Decodes refused sign-ins to Cohesity.
+priority: 31
+format: cohesity-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cohesity
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'cluster_audit'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^cluster_audit(?:\[\d+\])?: \{.*?"Description" ?: ?"[^"]*?(?:for user|user) (?<user>[^ "]+)[^"]* from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[^"]*?(?<why>Invalid Username or Password)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

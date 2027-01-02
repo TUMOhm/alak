@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Slows Down A Person Who Asks Too Much
+id: 54eb130b-62da-5fc8-9f82-cb8e6f9f63ce
+status: stable
+description: One person or address sent so many requests to Okta that it refused more.
+level: low
+tags:
+    - attack.discovery
+    - attack.credential_access
+    - attack.t1110
+    - attack.t1087.004
+logsource:
+    product: tumlog
+detection:
+    okta:
+        logsource.product: 'okta'
+        PayloadSanitized|contains:
+            - '"system.operation.rate_limit.violation"'
+            - '"system.client.rate_limit.violation"'
+    condition: okta
+falsepositives:
+    - A page that loads itself again and again

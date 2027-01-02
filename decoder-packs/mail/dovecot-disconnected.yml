@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dovecot-disconnected
+version: "1.0.0"
+vendor: Dovecot
+name: Dovecot Client Gone
+description: Decodes clients of Dovecot that left without a sign-in.
+priority: 32
+format: dovecot-disconnected
+event_name: MAIL.DISCONNECTED
+category: AuditTrail
+
+logsource:
+  product: dovecot
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - '(no auth attempts'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:dovecot: )?(?<svc>\w+)-login: (?:Info: )?(?<why>[^(]*)\(no auth attempts[^)]*\): (?:user=<[^>]*>, )?(?:method=[^,]+, )?rip=(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why

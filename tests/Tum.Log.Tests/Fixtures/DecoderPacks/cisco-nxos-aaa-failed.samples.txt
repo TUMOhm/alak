@@ -1,0 +1,3 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<187>: 2026 Dec 31 10:02:00 UTC: %AUTHPRIV-3-SYSTEM_MSG: pam_aaa:Authentication failed from 192.0.2.5 - dcos_sshd[1122]
+<187>123: RP/0/RSP0/CPU0:Dec 31 10:03:00.123 : exec[65743]: %SECURITY-LOGIN-4-AUTHEN_FAILED : Failed authentication attempt by user 'somchai' from '192.0.2.5' on 'vty0'

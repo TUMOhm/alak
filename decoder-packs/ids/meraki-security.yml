@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-security
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Meraki Security Event
+description: Decodes intrusion and malware lines of Cisco Meraki security appliances.
+priority: 32
+format: meraki-security
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: meraki
+  service: security_event
+  category: ids
+
+match:
+  literals:
+    - ' security_event '
+    - ' ids-alerts '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?:security_event )?(?<type>[\w-]+) (?:signature=(?<sid>\S+) )?(?:priority=(?<prio>\d+) )?(?:url=(?<url>\S+) )?(?:[tds]\w{4,}=\S* )*(?:protocol=(?<proto>\w+)\S* )?(?:src=(?<src>[\d.]+)(?::(?<spt>\d+))?)?(?: dst=(?<dst>[\d.]+)(?::(?<dpt>\d+))?)?(?:.*? sha256=(?<sha>\w+))?(?: disposition=(?<disp>\w+))?(?:.*? (?:decision|action)=(?<act>\w+))?(?: message: (?<rule>.*))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  timestamp: ts
+  action: act
+  attributes:
+    event_type: type
+    signature_id: sid
+    rule_priority: prio
+    url: url
+    sha256: sha
+    disposition: disp
+    device_action: act
+    rule_name: rule

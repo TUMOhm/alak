@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Started In Safe Mode
+id: f0d71531-8e6a-53ab-9826-847198e7a0e5
+status: stable
+description: Windows was started in safe mode. Most protection programs do not run there, and ransomware starts the computer like this on purpose before it encrypts.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.009
+logsource:
+    product: tumlog
+detection:
+    options:
+        EventID: '27'
+        logsource.product: 'windows'
+        LoadOptions|contains: 'SAFEBOOT:'
+    mode:
+        EventID: '12'
+        logsource.product: 'windows'
+        provider: 'Microsoft-Windows-Kernel-General'
+        BootMode:
+            - '1'
+            - '2'
+    condition: options or mode
+falsepositives:
+    - A technician who repairs the computer

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<109>1 2027-01-02T09:10:11.148824+07:00 sw-cx1 hpe-aaautilsd 886 - - Event|USER_ACCT|LOG_INFO|AMM|-|type=USER_ACCT msg=audit(Jan 02 2027 09:10:11.123:4412): msg='op=CLI:command data="ip route 0.0.0.0/0 203.0.113.99" acct="admin" exe="/usr/bin/vtysh" hostname=203.0.113.8 addr=203.0.113.8 terminal=ssh res=success'

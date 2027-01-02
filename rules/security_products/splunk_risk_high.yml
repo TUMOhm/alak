@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: High Risk Event From Splunk
+id: 9f414f31-955e-5d9a-ae36-9c074ebdb577
+status: stable
+description: A rule of Splunk Enterprise Security adds 80 points of risk or more to a computer or an account. Its authors give that much only to the traces of known attacks.
+level: high
+tags:
+    - attack.execution
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'SIEM.RISK'
+    from:
+        risk_score|re: '^(?:[89]\d|\d{3,})(?:\.|$)'
+    condition: selection and from
+falsepositives:
+    - An authorised test

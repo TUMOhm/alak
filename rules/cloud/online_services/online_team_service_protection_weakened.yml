@@ -1,0 +1,67 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of A Team Service Weakened
+id: e75a1fe9-dc49-528d-90cd-d291fef75ba8
+status: stable
+description: At Asana, MongoDB Atlas, Auth0, Notion, Tailscale or Zendesk a protection was switched off or loosened: demands on passwords or sessions, the check of addresses, guests or new machines, or a warning.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    asana_w:
+        logsource.product: 'asana'
+        audit_action:
+            - 'workspace_password_requirements_changed'
+            - 'workspace_require_app_approvals_of_type_changed'
+            - 'workspace_default_session_duration_changed'
+            - 'workspace_guest_invite_permissions_changed'
+            - 'workspace_saml_settings_changed'
+        new_value:
+            - 'simple'
+            - 'off'
+            - 'never'
+            - 'anyone'
+            - 'optional'
+    asana_f:
+        logsource.product: 'asana'
+        audit_action:
+            - 'workspace_form_link_authentication_required_disabled'
+            - 'workspace_associated_email_domain_added'
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action:
+            - 'ORG_PUBLIC_API_ACCESS_LIST_NOT_REQUIRED'
+            - 'ALERT_CONFIG_DELETED_AUDIT'
+            - 'ALERT_CONFIG_DISABLED_AUDIT'
+            - 'AUDIT_LOG_CONFIGURATION_UPDATED'
+    auth0:
+        logsource.product: 'auth0'
+        api_path|contains:
+            - '/attack-protection/'
+            - '/risk-assessment/'
+        PayloadSanitized|re: '(?i)"(?:enabled|shields?_enabled|AfterAuthentication)"\s*:\s*false'
+    notion:
+        logsource.product: 'notion'
+        audit_action: 'workspace.settings.allow_guests_setting_updated'
+        state: 'enabled'
+    tail:
+        logsource.product: 'tailscale'
+        audit_action: 'DISABLE'
+        target_type: 'TAILNET'
+    zendesk:
+        logsource.product: 'zendesk'
+        source_type: 'account_setting'
+        source_label|contains:
+            - 'Redaction'
+            - 'Password'
+            - 'Two-factor'
+            - 'IP Restriction'
+        changes: 'Disabled'
+    condition: asana_w or asana_f or mongo or auth0 or notion or tail or zendesk
+falsepositives:
+    - Planned changes by an administrator

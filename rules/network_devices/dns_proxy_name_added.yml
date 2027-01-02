@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name For Automatic Proxy Settings Added To DNS
+id: 99ef4d1c-6f62-57e8-958c-87f7c18282f1
+status: stable
+description: A client added the name wpad, isatap or a wildcard to a DNS zone. Browsers of the whole network then ask that address for their proxy and hand over passwords.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1557
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: 'adding an RR at '
+    name:
+        PayloadSanitized|re: '(?i)adding an RR at ''(?:wpad|isatap|\*)[.'']'
+    windows:
+        PayloadSanitized|re: '(?i)A resource record of type (?:1|5|28), name (?:wpad|isatap)[\w.]*,.{1,200} was created'
+    condition: (event and name) or windows
+
+falsepositives:
+    - An administrator who sets up the proxy by this name

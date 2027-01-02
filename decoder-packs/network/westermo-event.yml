@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: westermo-event
+version: "1.0.0"
+vendor: Westermo
+name: Westermo Configuration Event
+description: Decodes the configuration messages of Westermo switches with WeOS.
+priority: 45
+format: westermo-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: westermo
+  service: event
+  category: network
+
+match:
+  literals:
+    - ''' changed the configuration'
+    - 'Entering maintenance mode for upgrade'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>1? ?)?\d{4}-\S+ (?<host>[\w.-]+) )?(?<app>\w+)(?:\[\d+\]:?|:| \S+ \S+ \S+) (?<text>(?:User ''(?<user>[^'']*)'' changed the configuration|Entering maintenance mode for upgrade).*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    message_text: text
+    module: app

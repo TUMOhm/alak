@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event_time": "2026-12-31T08:21:41Z", "account_id": "1234", "action": "Allow", "event_count": "1", "event_sub_type": "Anti Malware", "event_type": "Security", "rule_id": "0", "src_ip": "192.0.2.7", "dest_ip": "198.51.100.9", "dest_port": "443", "threat_name": "clean", "threat_verdict": "clean"}

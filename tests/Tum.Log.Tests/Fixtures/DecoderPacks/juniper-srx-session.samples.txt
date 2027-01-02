@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<14>1 2026-12-30T20:15:00.184+07:00 srx-1 RT_FLOW - RT_FLOW_SESSION_CREATE [junos@2636.1.1.1.2.40 source-address="192.0.2.10" source-port="59028" destination-address="198.51.100.30" destination-port="443" service-name="junos-https" protocol-id="6" policy-name="web" source-zone-name="trust" destination-zone-name="untrust" session-id-32="1411" username="somchai"]

@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+Audit:[timestamp=12-20-2026 09:00:00.052, user=mali, action=search, info=granted , search_id='1796040000.31', search='search index=web status=500 | stats count by host', autojoin='1', buckets=300, ttl=600, max_count=500000, maxtime=8640000, enable_lookups='1', savedsearch_name="", app="search", provenance="UI:Search", mode="historical"]

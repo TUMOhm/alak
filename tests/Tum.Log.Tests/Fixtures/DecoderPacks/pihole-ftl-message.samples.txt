@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+[2027-01-02 10:00:01.557 2030M] WARNING in dnsmasq core: possible DNS-rebind attack detected: login.example.net
+[2027-01-02 10:00:02.354 29690/T29694] ERROR: Storing devices in network table failed: SQL logic error
+2027-01-02 10:00:03.067 WARNING Connection error (127.0.0.1#5335): failed to send TCP(read_write) packet (Connection prematurely closed by remote server)
+[2027-01-02 10:00:04.145 24988/T24992] REGEX WARNING: Invalid regex blacklist filter ".*;querytype=!A;reply=NODATA": Unknown replytype

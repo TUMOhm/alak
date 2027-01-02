@@ -152,6 +152,15 @@ public sealed class DecoderStudioTests : IDisposable
     // =========================================================================
 
     [Fact]
+    public void BuiltInPacks_StayBelowTheDirectoryLimit()
+    {
+        // Packs beyond the limit are skipped when they are loaded, so the newest readers would stop working unnoticed.
+        string root = Path.Combine(AppContext.BaseDirectory, DecoderPacksOptions.DefaultDirectory);
+        int files = Directory.GetFiles(root, "*.yml", SearchOption.AllDirectories).Length;
+        Assert.InRange(files, 1, DecoderPackLimits.MaxPacksPerDirectory);
+    }
+
+    [Fact]
     public void YamlWriter_RoundTripsEveryBuiltInPackToTheSameCompiledPack()
     {
         string root = Path.Combine(AppContext.BaseDirectory, DecoderPacksOptions.DefaultDirectory);

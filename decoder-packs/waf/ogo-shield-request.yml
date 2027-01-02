@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ogo-shield-request
+version: "1.0.0"
+vendor: OGO Security
+name: OGO Shield Request
+description: Decodes requests that OGO Shield let through to the website.
+priority: 30
+format: ogo-shield-request
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: ogo
+  service: shield
+  category: waf
+
+match:
+  literals:
+    - '"appliedAction"'
+    - '"blocked":"false"'
+    - '"whitelistedIp"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: clientIP
+  attributes:
+    finding_title: ogo.driveLabel
+    device_action: ogo.appliedAction
+    url: requestUrl
+    site: site
+    method: requestInfo.method

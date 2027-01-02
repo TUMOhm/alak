@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pingone-activity
+version: "1.0.0"
+vendor: Ping Identity
+name: PingOne activities
+description: Reads the activities of a PingOne environment.
+priority: 31
+format: pingone-activity
+event_name: PINGONE.ACTIVITY
+category: AuditTrail
+
+logsource:
+  product: pingone
+  service: audit
+
+match:
+  literals:
+    - '"api.pingone.'
+    - 'https://api.pingone.'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [actors.user.name, resources.0.name]
+  attributes:
+    audit_action: action.type
+    result: result.status
+    target: resources.0.name
+    target_type: resources.0.type
+    message_text: result.description

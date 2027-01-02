@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<29>Jan  2 10:00:01 pve1 upsmon[4100]: UPS apc@localhost on battery

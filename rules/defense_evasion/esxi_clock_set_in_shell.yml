@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Clock Of An ESXi Computer Set In Its Shell
+id: bfcd7fd7-1c59-4ce8-9642-0ffdb65dc686
+status: stable
+description: A command in the shell of VMware ESXi sets the clock or switches off the time service. Log lines then carry a false time, and jobs that depend on a date run or stop.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.006
+logsource:
+    product: linux
+    service: esxi-shell
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'clock set'
+            - 'time set'
+            - 'ntp set'
+            - 'date -s'
+        CommandLine|re:
+            - '\besxcli\s+(?:system\s+time|hardware\s+clock)\s+set\b'
+            - '\besxcli\s+system\s+ntp\s+set\s[^\n]*(?:--enabled|-e)[= ]\s*(?:false|no|0)\b'
+            - '\bdate\s+-s\b'
+    condition: command
+falsepositives:
+    - An administrator who repairs a wrong clock

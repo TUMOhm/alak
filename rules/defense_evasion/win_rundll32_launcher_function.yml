@@ -21,6 +21,7 @@ detection:
             - 'SetupInfObjectInstallAction'
             - 'ShOpenVerbApplication http'
             - 'InstallScreenSaver'
+            - 'GenerateTypeLib http'
     selection_shell_exec:
         CommandLine|re: '(?i)ShellExec_RunDLL\w*\s.*(cmd|powershell|pwsh|mshta|wscript|cscript|regsvr32|msiexec|\\Users\\Public\\|\\AppData\\|\\ProgramData\\|\\Temp\\)'
     selection_open:
@@ -30,7 +31,7 @@ detection:
             - ', OpenURL'
     # Opening a web page or a shortcut of the user this way is ordinary; a program, or a file from a shared folder, is not.
     selection_open_target:
-        CommandLine|re: '(?i)(FileProtocolHandler|OpenURLA?)\s+"?(?!https?:|mailto:|ms-[a-z-]+:|tel:)[^"]*(\.(exe|hta|bat|cmd|vbs|js|wsf|ps1|scr|msi)\b|\\Temp\\|\\ProgramData\\|\\Users\\Public\\)'
+        CommandLine|re: '(?i)(FileProtocolHandler|OpenURLA?)\s+"?(?!https?:|mailto:|ms-[a-z-]+:|tel:)[^"]*(\.(exe|hta|bat|cmd|vbs|js|wsf|ps1|scr|msi)\b|\^\w\^|\\Temp\\|\\ProgramData\\|\\Users\\Public\\)'
     selection_inf:
         CommandLine|re: '(?i)(LaunchINFSection\w*|InstallHinfSection)\s.*(https?:|\.sct|\\AppData\\|\\Users\\Public\\|\\ProgramData\\|\\Temp\\|\\Downloads\\)'
     # The old handler for opening a ZIP archive with a double click.

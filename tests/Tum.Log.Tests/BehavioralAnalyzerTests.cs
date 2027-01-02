@@ -53,6 +53,21 @@ public sealed class BehavioralAnalyzerTests
         Assert.Contains(Feed(new BehavioralAnalyzer(Later), [Start(1, $"sh -c 'echo {blob} | base64 -d | sh'")]), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
     }
 
+    /// <summary>The report that a service writes to its computer's journal comes as fast as the service works; requests in a journal still count.</summary>
+    [Theory]
+    [InlineData("JOURNALD_LYNIS.SERVICE", "agt-1", false)]
+    [InlineData("JOURNALD_LYNIS.SERVICE", null, true)]
+    [InlineData("HTTP.REQUEST", "agt-1", true)]
+    public void A_Service_That_Writes_Its_Report_To_The_Journal_Is_No_Machine_Cadence(string name, string? agent, bool found)
+    {
+        var lines = Enumerable.Range(0, 30).Select(i => new TumLogEntry
+        {
+            ClientIp = "10.0.0.5", AuthenticatedAgentId = agent, RequestPath = "journald://lynis.service", EventName = name,
+            TimestampUtc = T0.AddMilliseconds(i * 100), PayloadSanitized = $"- Checking item {i} [ OK ]"
+        });
+        Assert.Equal(found, Feed(new BehavioralAnalyzer(Later), lines).Any(f => f.Kind == BehavioralFindingKinds.MachineCadence));
+    }
+
     /// <summary>A Windows path is measured name by name too; an encoded command in the same event still counts.</summary>
     [Theory]
     [InlineData(@"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", false)]
@@ -124,6 +139,9 @@ public sealed class BehavioralAnalyzerTests
     [InlineData(@"C:\Windows\System32\a.exe", "a.exe Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_S-1-5-21-905619203-2758799926-49858637-5003", true)]
     [InlineData(@"C:\Windows\System32\a.exe", @"a.exe C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppHang_Microsoft.Micros_c8fcd4bfedc9238ce3e9c3ae43c15187594cf36_b20a1fdb_cb1986f7-029f-4368-a4cb-5b58a7204e82", false)]
     [InlineData(@"C:\Windows\System32\a.exe", "a.exe AppHang_Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_b20a1fdb_cb1986f7-029f-4368-a4cb-5b58a7204e82", true)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe MicrosoftCorporationII.WindowsSubsystemForLinux_8wekyb3d8bbwe-In-Block", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe @{Microsoft.Windows.XGpuEjectDialog_10.0.18362.449_neutral_neutral_cw5n1h2txyewy?ms-resource", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_8wekyb3d8bbwe-In-Block", true)]
     public async Task Only_The_Exact_Texts_Of_Windows_Itself_Are_Left_Out(string image, string command, bool found)
     {
         string xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4688</EventID>" +
@@ -168,6 +186,8 @@ public sealed class BehavioralAnalyzerTests
     [InlineData(@"var-lib-docker-overlay2-3ec1a7b5d94f0c628e7b15ad903fc246e8b7d05a1c9f3e62847ab0d5f1c3e967\x2dinit-merged.mount: Deactivated successfully.", false)]
     [InlineData("docker-f2b1b45a0c4f5767ea9d0d2ae3ff1531fefa3a95e0292c6050dd01b098906a03.scope: Consumed 1.021s CPU time.", false)]
     [InlineData("msg=\"connecting to shim f2b1b45a0c4f5767ea9d0d2ae3ff1531fefa3a95e0292c6050dd01b098906a03\" address=\"unix:///run/containerd/s/773977732202a236f70505d1116875955b4696215d0a8420-XXXX-XXXX-9886fb644\"", false)]
+    [InlineData("Accepted publickey for somying from 127.0.0.1 port 51306 ssh2: ED25519 SHA256:NCKDrok6f/8ezuPOeXCR2F5AlF445listWBErM79qoA", false)]
+    [InlineData("Accepted publickey for somying from 127.0.0.1 port 51306 ssh2: ED25519 SHA256:NCKDrok6f/8ezuPOeXCR2F5AlF445listWBErM79qoAW9pLr2Tn5Vc8", true)]
     [InlineData("backup[812]: aWV4IChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwJyk5", true)]
     [InlineData("Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq.service: Main process exited", true)]
     public void Journal_Messages_Of_An_Agent_Are_Not_Judged_By_Their_Paths(string message, bool found)

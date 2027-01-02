@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Control Panel Item Called With A Path That Climbs Out
+id: e8c23156-4887-537b-b9c0-278f5bb16194
+status: experimental
+description: The address of a control panel item holds steps to other folders, as in ".cpl:../../". A prepared Office document starts a library from the temporary folder with it (CVE-2021-40444). No program writes such an address.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.defense_evasion
+    - attack.t1218.002
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\.cpl:(?:\.\.?[/\\]){1,}'
+    condition: event
+
+falsepositives:
+    - None known in ordinary work

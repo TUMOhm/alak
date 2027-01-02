@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ise-admin-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ISE Administrator Sign-in Failed
+description: Decodes refused sign-ins of administrators on Cisco ISE.
+priority: 31
+format: cisco-ise-admin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Administrator authentication failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?CISE_Administrative_and_Operational_Audit \d+ \d+ \d+ (?<ts>[\d-]+ [\d:.]+ [+-][\d:]+) \d+ (?<code>\d+) \w+ Administrator-Login: (?<why>Administrator authentication failed[^,]*), (?:[^,]*, )*?(?:AdminName=(?<user>[^,]*), )?AdminIPAddress=(?<src>[0-9a-fA-F:.]+)(?:,|\s*$)(?: AdminName=(?<user>[^,]*),)?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  timestamp: ts
+  hostname: host
+  attributes:
+    client_address: src
+    message_code: code
+    reason: why

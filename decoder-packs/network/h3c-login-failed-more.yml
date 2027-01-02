@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-login-failed-more
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware 5 Sign-in Failed
+description: Decodes refused Telnet, FTP and SSH sign-ins that Comware 5 writes, and a wrong password that Comware 7 writes.
+priority: 30
+format: h3c-login-failed-more
+event_name: AUTH.FAILED
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '/SHELL_LOGINFAIL'
+    - '/FTPD_LOGIN_FAILED'
+    - '/SSH_AUTH_TIMEOUT'
+    - '/LOGIN_INVALID_USERNAME_PWD'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[^%"=]*%%10(?:SSH|LOGIN|SHELL|FTPD)/\d/(?<mn>[A-Z_]+)(?:\(l\))?: (?:-MDC=\d+; ?)?(?:TELNET user failed to log in from (?<src>[\d.]+)|(?:STEL user|SSH user|User) (?<user>\S+) \((?:IP: ?)?(?<src>[0-9a-fA-F:.]+)\) failed to log in|Invalid username or password from (?<src>[0-9a-fA-F:.]+[0-9a-fA-F]))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: mn
+    client_address: src

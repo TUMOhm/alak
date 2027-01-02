@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: siemens-scalance-login
+version: "1.0.0"
+vendor: Siemens
+name: Siemens SCALANCE Sign-in
+description: Decodes accepted sign-ins on Siemens SCALANCE and RUGGEDCOM devices.
+priority: 31
+format: siemens-scalance-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: event
+  category: authentication
+
+match:
+  literals:
+    - ' logged in from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:\d )?(?:[\w.-]+(?:\[\d+\])?:? )?(?:- )*(?:\[timeQuality[^\]]*\] )?(?<how>WBM|SSH|TELNET|Telnet|HTTPS?|SNMP|CLI|PNAC|Console): (?:User |Default user )"?(?<user>[^"]*?)"? (?:has )?logged in from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    access_method: how
+    client_address: src

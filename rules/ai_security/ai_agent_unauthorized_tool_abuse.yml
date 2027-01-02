@@ -1,7 +1,7 @@
-title: Autonomous AI Agent Unauthorized Tool and Command Abuse
+title: Command That Destroys A System Or Opens It To Others
 id: aa01bb02-cc03-dd04-ee05-ff06aa07bb08
 status: stable
-description: Detects autonomous agents attempting destructive operating system commands or unauthorized shell execution outside sanctioned sandbox boundaries
+description: A command deletes the whole system or one of its main folders, deletes the security logs, or hands a shell to a download or a network connection. Where the text is a tool call of an AI agent and not the log of a computer, every forced deletion counts.
 level: critical
 tags:
     - attack.execution
@@ -14,13 +14,24 @@ logsource:
 detection:
     selection:
         PayloadSanitized|contains:
-            - 'rmdir /s /q'
-            - 'del /f /s /q'
             - 'curl | bash'
             - 'wget | sh'
             - 'Invoke-Expression (New-Object Net.WebClient)'
             - 'nc -e /bin/sh'
             - 'format c:'
+    selection_windows_delete:
+        PayloadSanitized|contains:
+            - 'rmdir /s /q'
+            - 'del /f /s /q'
+    on_computer:
+        # What the log of a computer says that a program did there: builds, package tools and CI jobs delete folders all day.
+        logsource.product:
+            - 'linux'
+            - 'windows'
+            - 'macos'
+    windows_system_folder:
+        # A whole drive, or a whole main folder of Windows
+        CommandLine|re: '(?i)\b(?:rmdir|rd|del|erase)\s+(?:/\w+\s+)+["'']?(?:%systemdrive%|[a-z]:)\\*(?:(?:windows(?:\\+system32)?|%systemroot%|users|program files(?: \(x86\))?|programdata|inetpub|boot|recovery)\\*)?(?:\*(?:\.\*)?)?["'']?\s*(?:$|[&|"''])'
     selection_delete:
         PayloadSanitized|contains: 'rm -rf'
     filter_sudo:
@@ -34,7 +45,9 @@ detection:
         EventName: 'PROCESS.START'
         PayloadSanitized|re: '^pid=\d+ ppid=\d+ exe="'
     selection_delete_system:
-        PayloadSanitized|re: '(?i)rm\s+-rf\s([^;&|]*\s)?[\\"'']*/+(\*|(etc|usr(?!/(local|src)/[^\s\\"'';&|*])|bin|sbin|lib|lib64|boot|root|var/log)(/[^\s\\"'';&|<>)`]*)?|(home|var|opt|srv)(/\*?)?)?([\s\\"'';&|<>)`]|$)'
-    condition: selection or (selection_delete and not filter_sudo and not filter_program_start) or selection_delete_system
+        # The root, a main folder, a folder without which nobody can sign in or nothing starts, the security logs, or all of a
+        # log folder. Single folders further down have a rule of their own (linux_system_folder_deleted).
+        PayloadSanitized|re: '(?i)\brm\s+(?:-\S+\s+)*-(?:rf|fr)\s([^;&|]*\s)?[\\"'']*/+(\*|((usr/)?(bin|sbin|lib|lib64)|etc|usr(/(local|share|include))?|boot|root|home|var(/(log|lib|spool))?|opt|srv)(/\*?)?|etc/(ssh|ssl|pam\.d|systemd|security|audit|init\.d|rsyslog\.d|network|netplan|default|sudoers\.d|cron[\w.]*)(/\*?)?|(usr/)?lib/(systemd|x86_64-linux-gnu)(/\*?)?|root/\.ssh(/[^\s\\"'';&|<>)`]*)?|var/log/(audit|journal)(/[^\s\\"'';&|<>)`]*)?|var/log/(auth|secure|syslog|messages|wtmp|btmp|lastlog)[^\s\\"'';&|<>)`/]*|var/log/[\w.-]+/\*)?([\s\\"'';&|<>)`]|$)'
+    condition: selection or (selection_windows_delete and not on_computer) or (on_computer and windows_system_folder) or (selection_delete and not on_computer and not filter_sudo and not filter_program_start) or selection_delete_system
 falsepositives:
     - DevOps automated cleanup jobs running with explicit elevated infrastructure tokens

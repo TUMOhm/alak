@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Opened A Dangerous Link From A Mail
+id: 605322e3-c4c3-5347-985b-58ad3ec7619c
+status: stable
+description: Check Point Harmony Email reports that a person clicked on a link it knows as malicious.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.FINDING'
+        finding_type|re: '(?i)malicious_url_click'
+    egress:
+        EventName: 'MAIL.FINDING'
+        logsource.product: 'egress'
+        finding_type: 'linkClick'
+        finding_severity|re: '(?i)^dangerous$'
+    condition: event or egress
+
+falsepositives:
+    - A training with false phishing mails

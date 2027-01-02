@@ -21,11 +21,12 @@ match:
   literals:
     - 'shell: ['
     - 'ESXShell: ['
+    - ''' running command '''
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:shell|ESXShell|sh|ash)(?:\[\d+\])?: \[(?<user>[^\]]{1,64})\]: (?<cmd>.+)$'
+  pattern: '^(?:(?:shell|ESXShell|sh|ash)(?:\[\d+\])?: \[(?<user>[^\]]{1,64})\]: (?<cmd>.+)|sudo(?:\[\d+\])?: User ''(?<user>[^'']{1,64})'' running command ''(?<cmd>.+)'')$'
 
 mappings:
   keep_unmapped: false

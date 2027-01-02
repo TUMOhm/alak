@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Procedure Of SQL Server Runs At Every Start
+id: a49f94e1-7787-503d-9026-a88d556fe39d
+status: stable
+description: A procedure of SQL Server was marked to run each time the server starts. Few products need this; attackers use it to come back.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1505.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventID: 33205
+        PayloadSanitized|re: '(?i)sp_procoption\b.{1,200}\bstartup\b.{1,20}\b(?:on|true|1)\b'
+    condition: event
+
+falsepositives:
+    - Setup of a product for monitoring or replication

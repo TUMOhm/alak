@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-image-event
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Image Event
+description: Decodes what the program that installs software on VMware ESXi writes.
+priority: 34
+format: esxi-image-event
+event_name: ESXI.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: esximage
+  category: application
+
+match:
+  literals:
+    - 'esxupdate: '
+    - 'esxcli-software: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:esxupdate|esxcli-software): (?<text>\S{1,120}(?:\s.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    event_text: text

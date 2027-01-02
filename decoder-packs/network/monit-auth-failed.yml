@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: monit-auth-failed
+version: "1.0.0"
+vendor: Tildeslash
+name: Monit Sign-in Failed
+description: Decodes refused sign-ins to the web page of Monit, which starts and stops services.
+priority: 32
+format: Monit-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: monit
+  category: authentication
+
+match:
+  literals:
+    - 'HttpRequest: access denied -- client '
+    - 'accessing monit httpd'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:monit(?:\[\d+\])?: |\[[^\]]*\] \w+ *: )(?:Warning: )?(?:HttpRequest: [\w ]+ -- client (?<src>[0-9a-fA-F:.]+): (?<why>unknown user|wrong password for user|empty password)(?: ''(?<user>.*)'')?|Client ''(?<src>[0-9a-fA-F:.]+)'' supplied (?<why>unknown user|wrong password for user) ''(?<user>.*)'' accessing [\w ]+)\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

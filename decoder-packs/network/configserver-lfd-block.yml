@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: configserver-lfd-block
+version: "1.0.0"
+vendor: ConfigServer
+name: ConfigServer Lfd Block
+description: Decodes addresses that the guard of the ConfigServer firewall on cPanel servers blocks, and why.
+priority: 31
+format: configserver-lfd-block
+event_name: GUARD.BAN
+category: AuditTrail
+
+logsource:
+  product: configserver
+  service: guard
+  category: audit
+
+match:
+  literals:
+    - '*Blocked in csf*'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^lfd(?:\[\d+\])?: (?:\((?<svc>\w+)\) )?(?<why>.*?) (?:from )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) \([^()]*\).*\*Blocked in csf\*'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    service_name: svc
+    reason: why

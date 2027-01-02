@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wiz-threat-detection
+version: "1.0.0"
+vendor: Wiz
+name: Wiz Threat Detection
+description: Decodes threats that Wiz found in cloud accounts, weight, what happened, person and thing.
+priority: 31
+format: wiz-threat-detection
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: wiz
+  service: threat
+  category: cloud
+
+match:
+  literals:
+    - '"GENERATED_THREAT"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: actors.0.name
+  attributes:
+    finding_title: description
+    finding_severity: severity
+    alert_status: status
+    target: resources.0.name
+    technique: mitreTechniques.0

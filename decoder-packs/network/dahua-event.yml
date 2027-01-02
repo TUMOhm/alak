@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dahua-event
+version: "1.0.0"
+vendor: Dahua
+name: Dahua Camera Or Recorder Event
+description: Decodes the log of Dahua cameras and recorders, event, user, address and data.
+priority: 31
+format: dahua-event
+event_name: CAMERA.EVENT
+category: AuditTrail
+
+logsource:
+  product: dahua
+  service: camera
+  category: audit
+
+match:
+  literals:
+    - '"Address" :'
+    - '"Address":'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?"(?<type>\w+)"\s+\{\s*"Address" ?: ?"(?<src>[^"]*)",(?<text>[\s\S]*?)"User" ?: ?"(?<user>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    event_type: type
+    message_text: text

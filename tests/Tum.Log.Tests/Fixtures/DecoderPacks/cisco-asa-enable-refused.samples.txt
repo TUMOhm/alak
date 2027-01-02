@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<166>Dec 30 20:15:00 fw-1 %ASA-6-308001: console enable password incorrect for 3 tries (from 192.0.2.10)

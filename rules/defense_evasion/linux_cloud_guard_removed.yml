@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guard Program Of The Cloud Provider Removed
+id: 87aa13f5-0c3b-5317-b731-9c8b66dce3c5
+status: stable
+description: The program with which a cloud provider watches its servers was removed by a command. Programs that dig for coins do this first.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'aegis'
+            - 'aliyun'
+            - 'qcloud'
+            - 'YunJing'
+            - 'hostguard'
+            - 'cloudmonitor'
+        CommandLine|re:
+            - '\baegis\S{0,80}/(?:quartz_)?uninstall\S{0,10}\.sh\b'
+            - '\baliyun[-_]?(?:service|assist)\s{1,3}(?:--)?(?:stop|remove|uninstall)\b'
+            - '/(?:qcloud|YunJing)/\S{0,80}uninst\w{0,6}\.sh\b'
+            - '\bhostguard\b\S{0,40}\s{1,3}(?:stop|uninstall)\b'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - An administrator who moves to another product

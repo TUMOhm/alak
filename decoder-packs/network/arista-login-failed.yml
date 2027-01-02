@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arista-login-failed
+version: "1.0.0"
+vendor: Arista
+name: Arista EOS Sign-in Failed
+description: Decodes refused sign-ins on Arista EOS switches.
+priority: 31
+format: arista-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: arista
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '%AAA-4-LOGIN_FAILED: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[\w-]+(?:\[\d+\])?: )?%AAA-4-LOGIN_FAILED: user (?<user>\S*) ?failed to login \[from: (?<src>[0-9a-fA-F:.]+)\](?: \[service: (?<how>[^\]]*)\])?(?: \[reason: (?<why>[^\]]*)\])?'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    reason: why
+    client_address: src

@@ -36,3 +36,7 @@ mappings:
     outcome.result: [outcome.result, detail.outcome.result]
     outcome.reason: [outcome.reason, detail.outcome.reason]
     target_user: [target.0.alternateId, detail.target.0.alternateId]
+    factor: [debugContext.debugData.factor, detail.debugContext.debugData.factor]
+    # Names that counting rules can count.
+    country: [client.geographicalContext.country, detail.client.geographicalContext.country]
+    session_id: [authenticationContext.externalSessionId, detail.authenticationContext.externalSessionId]

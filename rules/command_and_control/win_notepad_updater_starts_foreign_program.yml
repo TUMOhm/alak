@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Updater Of Notepad++ Starts Something Else
+id: d64cb7e6-d970-5fe6-8242-adaeeecb6b05
+status: experimental
+description: The updater of Notepad++ started a program that is not an installer of Notepad++. From June to December 2025 attackers sent chosen users to a false update server, and the updater ran what it got without checking it (CVE-2025-15556).
+references:
+    - https://www.rapid7.com/blog/post/tr-chrysalis-backdoor-dive-into-lotus-blossoms-toolkit/
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1195.002
+    - attack.command_and_control
+    - attack.t1105
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\GUP.exe'
+        ParentImage|contains: 'otepad++'
+    filter_own:
+        Image|re: '(?i)(?:\\npp\.[\w.]{1,40}\.exe|\\notepad\+\+\.exe|\\explorer\.exe|\\WerFault\.exe|\\GUP\.exe)$'
+    condition: event and not filter_own
+
+falsepositives:
+    - None known in ordinary work

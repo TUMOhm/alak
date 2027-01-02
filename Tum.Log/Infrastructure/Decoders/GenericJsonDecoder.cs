@@ -256,6 +256,17 @@ namespace Tum.Log.Infrastructure.Decoders
             {
                 if (member is not null && member.Value.ValueKind == JsonValueKind.Array)
                 {
+                    // "*" at the end joins a list of words, such as the arguments of a program, with spaces.
+                    if (segments[i] == "*" && i == segments.Length - 1)
+                    {
+                        value = string.Join(' ', member.Value.EnumerateArray()
+                            .Where(static item => item.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+                            .Take(MaxArrayPathIndex)
+                            .Select(static item => item.ToString()));
+                        resolvedKey = dottedPath;
+                        return value.Length > 0;
+                    }
+
                     // A numeric segment addresses one array element (bounded to the first 64).
                     if (!int.TryParse(segments[i], NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
                         index >= MaxArrayPathIndex || index >= member.Value.GetArrayLength())

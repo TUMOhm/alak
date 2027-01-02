@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-bigip-event
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP Event
+description: Decodes the numbered system messages of F5 BIG-IP, among them the reports of attacks that flood a service.
+priority: 39
+format: f5-bigip-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: f5
+  service: bigip
+  category: network
+
+match:
+  literals:
+    - ' tmm'
+    - 'mcpd['
+    - 'sod['
+    - 'bigd['
+    - 'bash['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w./-]+) )?(?:[a-z]+ )?-?(?<app>\w+)(?:\[\d+\])?: (?<id>[0-9a-f]{8}):(?<lvl>\d): (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  application_name: app
+  attributes:
+    message_id: id
+    message_level: lvl
+    message_text: text

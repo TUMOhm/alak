@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WordPress Got A New Administrator Or Changed Code
+id: 82d5e7a1-c2e9-588b-a02c-8bdc30be97e7
+status: stable
+description: The log of WordPress tells that an account became administrator, or that somebody changed the code of a plug-in or theme in the editor.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.t1505.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'CMS.ACTIVITY'
+    role:
+        new_role|re: '(?i)^administrator$'
+    code:
+        event_id:
+            - '2046'
+            - '2051'
+    condition: event and (role or code)
+
+falsepositives:
+    - Planned work on the site

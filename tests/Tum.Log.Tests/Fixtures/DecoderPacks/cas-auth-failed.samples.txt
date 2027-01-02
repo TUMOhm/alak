@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+2026-10-06 11:01:20,654 INFO [org.apereo.inspektr.audit.AuditTrailManager] - <2026-10-06T09:01:20.654500278|somchai|{credential=****************, source=null, customFields={})], registeredServiceUrl=^https://.*.example.com/.*, registeredServiceId=590, registeredServiceFriendlyName=CAS Client, registeredServiceName=site www.example.com, service=https://site1.example.com/site1/login/index.php?authCAS=CAS}|AUTHENTICATION_FAILED|203.0.113.10|127.0.0.1|>

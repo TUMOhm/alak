@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ciena-login-failed
+version: "1.0.0"
+vendor: Ciena
+name: Ciena Sign-in Failed
+description: Decodes refused sign-ins on Ciena packet network switches.
+priority: 31
+format: ciena-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: ciena
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Failed password for '
+    - 'Invalid user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?\[(?<lvl>\w+)\] (?<src0>[0-9a-fA-F:.]*[0-9a-fA-F]) [0-9A-Fa-f:]{17} (?<dev>\S+) auth: [^:]*: ?:?sshd\[\d+\]: (?:(?<why>Failed password) for (?:invalid user )?|(?<why>Invalid user) )(?<user>.*) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?: port (?<spt>\d+).*)?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

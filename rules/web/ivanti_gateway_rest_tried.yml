@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: REST Interface Of An Ivanti Gateway Tried Without Success
+id: 9a66d6c4-cf86-5919-a74c-1666389ac62b
+status: stable
+description: A request for the roles, administrators or stored configuration of an Ivanti Connect Secure gateway over its REST interface was refused. Somebody looks for gateways that lack the update of January 2024.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)/api/v1/configuration/(?:users/user-roles|administrators|system/binary-configuration)/'
+    refused:
+        sc-status|re: '^[45]'
+    condition: request and path and refused
+falsepositives:
+    - A script of the administrator with an old key

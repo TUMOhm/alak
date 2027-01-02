@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DHCP Server Loads A Library From An Unusual Folder
+id: 4a3bd1ce-4f3c-58a6-b4f1-e3fac0f68276
+status: stable
+description: The DHCP server Kea was told to load a library from a folder where everybody can write. It runs with the rights of the server.
+level: high
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1574.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'HOOKS_(?:OPEN_ERROR|LIBRARY_LOADED|NO_VERSION|LIBRARY_ERROR).{0,120} (?:library )?/(?:tmp|var/tmp|dev/shm|home|run)/'
+    condition: event
+
+falsepositives:
+    - A developer who tests a library

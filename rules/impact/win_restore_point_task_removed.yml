@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Task That Makes Restore Points Removed Or Switched Off
+id: 8c9a529f-81e2-5cac-a580-92d00e1eab5f
+status: stable
+description: The task with which Windows makes restore points was deleted or switched off. Ransomware does this so that nobody can go back to the state before.
+level: high
+tags:
+    - attack.impact
+    - attack.defense_evasion
+    - attack.t1490
+logsource:
+    product: windows
+detection:
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\bschtasks(?:\.exe)?"?\s(?=.{0,200}/(?:delete|disable)\b).{0,200}\\SystemRestore\\SR\b'
+    security:
+        EventID:
+            - '4699'
+            - '4701'
+        TaskName|contains: '\Windows\SystemRestore\'
+    scheduler:
+        EventID:
+            - '141'
+            - '142'
+        provider: 'Microsoft-Windows-TaskScheduler'
+        TaskName|contains: '\Windows\SystemRestore\'
+    condition: command or security or scheduler
+falsepositives:
+    - A tuning program that saves disk space

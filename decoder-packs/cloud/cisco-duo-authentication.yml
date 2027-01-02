@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: cisco-duo-authentication
-version: "1.0.0"
+version: "1.1.0"
 vendor: Cisco
 name: Duo authentication log
 description: Decodes the authentication log of the Duo Admin API (version 2).
@@ -19,7 +19,6 @@ logsource:
 
 match:
   literals:
-    - '"auth_device"'
     - '"access_device"'
     - '"factor"'
     - '"txid"'

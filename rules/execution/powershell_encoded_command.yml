@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Command Given As Encoded Text
+id: c726ce2c-5bb3-5be0-a8e5-39768428f0bc
+status: stable
+description: PowerShell got its command as encoded text, which hides what it does from a person who reads the log. Management tools do this too. Decode the text when other signs appear on the same computer.
+level: low
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1027.010
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+    encoded:
+        CommandLine|re: '(?i)\s[-/]e(n|nc|nco[a-z]*|c)?\s+["'']?[a-z0-9+/]{24}'
+    engine_start:
+        # The old log "Windows PowerShell" names the whole command when the engine starts.
+        EventID: '400'
+        PayloadSanitized|re: '(?i)HostApplication=\S{0,200}(?:powershell|pwsh)\S{0,8}\s[^=]{0,200}\s?[-/]e(?:n|nc|nco[a-z]*|c)?\s+[a-z0-9+/]{24}'
+    condition: (process and encoded) or engine_start
+falsepositives:
+    - Ansible, Intune, Configuration Manager and monitoring agents

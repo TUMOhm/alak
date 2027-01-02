@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"","log_type":"alert","action":null,"client_ts":"2026-12-31T10:00:00.000Z","receive_ts":"2026-12-31T10:00:00.000Z","payload":{"url":"https://chat.example.net/","ruleID":1,"jsonPayload":{"eventName":"dlpViolation","action":"paste","results":[{"name":"Cpp Source Code","matches":1}],"contextLocation":"https://chat.example.net","url_host":"chat.example.net"},"implant_data":{"os_name":"Windows","application_name":"Chrome","email":"malee@example.com"}}}

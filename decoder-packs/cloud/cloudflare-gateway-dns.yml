@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-gateway-dns
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare Gateway DNS
+description: Decodes the DNS questions that Cloudflare Gateway answers.
+priority: 32
+format: cloudflare-gateway-dns
+category: AuditTrail
+
+logsource:
+  product: cloudflare
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - '"QueryName"'
+    - '"ResolverDecision"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: Datetime
+  client_ip: [SrcIP, DeviceIP]
+  user_id: Email
+  hostname: DeviceName
+  event_name: ResolverDecision
+  attributes:
+    audit_action: ResolverDecision
+    QueryName: QueryName
+    dns_query: QueryName
+    threat_category: QueryCategoryNames.0
+    threat_category_2: QueryCategoryNames.1
+    dns_decision: ResolverDecision

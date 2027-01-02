@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mikrotik-routeros-fault
+version: "1.0.0"
+vendor: MikroTik
+name: MikroTik RouterOS Warning
+description: Decodes the lines that MikroTik RouterOS itself marks as warning, error or critical.
+priority: 45
+format: mikrotik-routeros-fault
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: mikrotik
+  service: system
+  category: network
+
+match:
+  literals:
+    - ',error '
+    - ',error,'
+    - ',critical '
+    - ',critical,'
+    - ',warning '
+    - ',warning,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>[a-z][\w-]*(?:,!?[\w-]+)*,(?:error|critical|warning)(?:,[\w-]+)*):? (?<text>.*?(?:\bip (?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    topic: topic
+    message_text: text

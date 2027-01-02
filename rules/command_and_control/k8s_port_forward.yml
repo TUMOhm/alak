@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tunnel To A Pod Opened
+id: 8f9b54e2-1471-52e4-8df2-67971642191b
+status: stable
+description: Somebody opened a connection through the Kubernetes API to a port of a pod. Developers do this; it also goes around every firewall.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1572
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_subresource: 'portforward'
+    condition: event
+
+falsepositives:
+    - Developers

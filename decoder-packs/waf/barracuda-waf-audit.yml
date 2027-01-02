@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waf-audit
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda WAF Administration
+description: Decodes the changes of administrators on Barracuda Web Application Firewall.
+priority: 33
+format: barracuda-waf-audit
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: waf
+  category: audit
+
+match:
+  literals:
+    - ' AUDIT '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) \S+ )?\d{4}-\d\d-\d\d [\d:.]+ \S+ +(?<host>\S+) AUDIT (?<user>\S+) (?<app>\S+) (?<src>[0-9a-fA-F:.]+) (?<tid>\S+) (?<type>\S+) (?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    command: cmd
+    operation: type

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-cloudgen-event
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda CloudGen Firewall Event
+description: Decodes the other logs of Barracuda CloudGen Firewall: sign-ins, VPN, settings and system.
+priority: 60
+format: barracuda-cloudgen-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: cloudgen
+  category: firewall
+
+match:
+  literals:
+    - 'box_'
+    - 'srv_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w.-]+/)?(?<log>(?:box|srv)_\w+): +(?<lvl>Info|Notice|Warning|Error|Fatal|Security|Panic) +(?<host>\S+) +(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    log_type: log
+    message_level: lvl
+    message_text: text

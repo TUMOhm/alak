@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ubika-waap-alert
+version: "1.0.0"
+vendor: Ubika
+name: Ubika WAAP Alert
+description: Decodes attacks that the web guard Ubika WAAP Gateway sees, kind, weight and the address they come from.
+priority: 30
+format: ubika-waap-alert
+event_name: WAF.DETECT
+category: AuditTrail
+
+logsource:
+  product: ubika
+  service: waap
+  category: waf
+
+match:
+  literals:
+    - '"logAlertUid"'
+    - '"attackFamily"'
+    - '"applianceName"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: request.ipSrc
+  attributes:
+    finding_type: events.0.tokens.attackFamily
+    finding_title: [events.0.tokens.icxRuleName, events.0.tokens.reason]
+    risk: events.0.tokens.riskLevel
+    url: request.path
+    method: request.method
+    site: request.hostname

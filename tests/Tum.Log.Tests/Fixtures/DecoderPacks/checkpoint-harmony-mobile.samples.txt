@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"attack_vector":"Device","backend_last_updated":"12/31/2026 02:22:20","details":"Old version","device_id":"2","device_rooted":false,"email":"malee@example.com","event":"Info","event_timestamp":"12/31/2026 02:22:20","id":22,"mdm_uuid":"0000","name":"phone7","severity":"Low","threat_factors":"Outdated system","device_model":"Android","client_version":"2.73"}

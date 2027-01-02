@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Table Of A Database Deleted Or Emptied
+id: 6e2ddcd0-fbf8-5938-967f-53e92ab6352d
+status: stable
+description: A statement deleted or emptied a whole table. Programs do this with their own tables; look at the name and the account.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - " Query\t"
+            - ' Query '
+            - " Execute\t"
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
+    mssql:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)[\s\x27,:](?:drop\s+table\s|truncate\s+(?:table\s+)?\w|drop\s+owned\s)'
+    temporary:
+        PayloadSanitized|re: '(?i)(?:drop|truncate)\s+(?:temporary\s+)?(?:table\s+)?(?:if\s+exists\s+)?\W?(?:\w+\.)?(?:#|te?mp_|\w+_te?mp\b|pg_temp|old_|staging)'
+    mongodb:
+        msg: 'CMD: drop'
+    condition: ((log or mssql) and text and not temporary) or mongodb
+
+falsepositives:
+    - An update of a program; a nightly load of data

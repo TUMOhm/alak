@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pingfederate-audit-failed
+version: "1.0.0"
+vendor: Ping Identity
+name: PingFederate Sign-in Failed
+description: Decodes refused sign-ins from the audit log of PingFederate that names its fields.
+priority: 31
+format: pingfederate-audit-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: pingfederate
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'status="failure"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:,]+ trackingid="[^"]*" transactionid="[^"]*" event="(?<act>[^"]*)" subject="(?<user>[^"]*)" ip="(?<src>[^"]*)" connectionid="(?<conn>[^"]*)" protocol="[^"]*" pfhost="(?<host>[^"]*)" role="[^"]*" status="(?<ok>failure)"(?<rest>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    event_type: act
+    target: conn
+    reason: ok
+    client_address: src

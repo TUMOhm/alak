@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: omada-event
+version: "1.0.0"
+vendor: TP-Link
+name: TP-Link Omada Controller Message
+description: Decodes the events and the audit log of the Omada controller.
+priority: 33
+format: omada-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: tplink
+  service: omada
+  category: network
+
+match:
+  literals:
+    - ' - - - '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:Msg: )?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} \S+ +)?(?:1 )?(?<ts>\d{4}-\d\d-\d\d[T ][\d:.Z]+) (?<host>(?:[\w.-]+ )?Omada[^{}=]{0,40}?|OC\d{3}[\w.-]{0,20}) - - - (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_text: text

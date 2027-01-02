@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Script Disguised By A Second Ending
+id: e9f16ab4-754a-5718-abdf-cfcb9a98640e
+status: stable
+description: A file was written whose name ends like a document and then like a program, for example invoice.pdf.exe. Windows hides the last ending, so the user sees a document.
+level: high
+tags:
+    - attack.initial_access
+    - attack.defense_evasion
+    - attack.t1036.007
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    name:
+        TargetFilename|re: '(?i)\.(?:docx?|xlsx?|pptx?|pdf|rtf|txt|jpe?g|png|gif|mp[34]|csv|zip|rar|html?)[ _]{0,80}\.(?:exe|scr|com|pif|bat|cmd|vbs|vbe|jse?|wsf|hta|ps1|msi|lnk)$'
+    filter_recent:
+        # Windows keeps a link to each opened document.
+        TargetFilename|re: '(?i)\\(?:Microsoft\\(?:Windows|Office)\\Recent|Windows\\Recent|node_modules|site-packages|\.git|Program Files(?: \(x86\))?|WinSxS)\\'
+    filter_web:
+        # Parts of web pages: report.html.js
+        TargetFilename|re: '(?i)\.(?:html?|txt|csv|zip)\.jse?$'
+    condition: event and name and not 1 of filter_*
+falsepositives:
+    - Links to documents that a user keeps in an own folder

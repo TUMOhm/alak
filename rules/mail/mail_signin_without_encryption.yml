@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in To The Mailbox Without Encryption Refused
+id: f323550c-7e3e-51d8-8c78-fab46152c56e
+status: stable
+description: A client wanted to send a password to the mail server without encryption. Old programs do this, and programs that guess passwords.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1040
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: 'tried to use disallowed plaintext auth'
+    condition: event
+
+falsepositives:
+    - A telephone with old settings

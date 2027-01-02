@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Starts A Windows Program That Is No Service
+id: 1f7f7c07-b8b9-5e81-b52c-e81cc405880f
+status: stable
+description: A new service was told to start a simple Windows program such as the calculator or Notepad. That never works as a service: somebody tests whether a service can be made or changed, and will put another program there.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1543.003
+    - attack.t1574.011
+logsource:
+    product: windows
+detection:
+    new:
+        EventID:
+            - '7045'
+            - '4697'
+    image:
+        ImagePath|re: '(?i)\\(calc|win32calc|notepad|write|mspaint|whoami|charmap|snippingtool|explorer|taskmgr|regedit)\.exe'
+    file:
+        ServiceFileName|re: '(?i)\\(calc|win32calc|notepad|write|mspaint|whoami|charmap|snippingtool|explorer|taskmgr|regedit)\.exe'
+    condition: new and (image or file)
+falsepositives:
+    - None known

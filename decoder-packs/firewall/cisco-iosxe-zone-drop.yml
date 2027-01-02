@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-iosxe-zone-drop
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XE Zone Firewall Refusal
+description: Decodes packets that the zone based firewall of Cisco IOS XE dropped, as the forwarding engine writes them.
+priority: 30
+format: cisco-iosxe-zone-drop
+event_name: FIREWALL.ACTION.BLOCK
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: firewall
+
+match:
+  literals:
+    - '%FW-6-DROP_PKT: Dropping '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d[\dywdh]*|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?(?:%IOSXE-\d-PLATFORM: [^%=|]*)?%FW-6-DROP_PKT: Dropping (?<proto>\w+) pkt from (?<if>\S+) (?<src>[0-9a-fA-F:.]+):(?<spt>\d+) ?=> ?(?<dst>[0-9a-fA-F:.]+):(?<dpt>\d+)(?:\(target:class\)-\((?<rule>[^)]*)\))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  attributes:
+    interface: if
+    rule_name: rule

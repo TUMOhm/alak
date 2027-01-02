@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"responseTimeMs":0,"clusterId":"dd5a","responseCode":200,"site":"www.example.com","@timestamp":"2026-12-31T10:00:00.000Z","requestUrl":"https://www.example.com/%2F%2F/%2F%2F/passwd","ogo":{"appliedAction":"brain","credibility":"-1","driveUid":"4F1A","driveLabel":"Linux files","whitelistedIp":"false","dryRun":"false","geoBlocked":"false","blocked":"true"},"clientIP":"192.0.2.6","requestInfo":{"protocol":"HTTP/1.1","method":"GET","scheme":"http"}}

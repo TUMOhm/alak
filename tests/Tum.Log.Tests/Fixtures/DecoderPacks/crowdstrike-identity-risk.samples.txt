@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+{"entityId": "aaaa-bbbb", "primaryDisplayName": "Somchai Example", "secondaryDisplayName": "EXAMPLE\\somchai", "type": "USER", "watched": false, "isHuman": true, "riskScore": 0.6, "riskScoreSeverity": "MEDIUM", "riskFactors": [{"type": "WEAK_PASSWORD_POLICY", "severity": "MEDIUM"}, {"type": "SHARED_USER", "severity": "NORMAL"}], "emailAddresses": ["somchai@example.com"]}

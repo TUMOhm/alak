@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Found A File Without A Valid Signature
+id: 3f701f67-73e6-5dd5-8624-2a3412268fbf
+status: stable
+description: The signature check of Windows ended with an error. Happens often for files without a signature; many at once can mean that the check itself was tampered with.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1553.003
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '81'
+        provider: 'Microsoft-Windows-CAPI2'
+        windows_level: '2'
+    condition: event
+falsepositives:
+    - Programs and scripts without a signature

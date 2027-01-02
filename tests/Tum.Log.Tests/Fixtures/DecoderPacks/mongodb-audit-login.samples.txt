@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"atype":"authenticate","ts":{"$date":"2023-04-01T12:00:00.000Z"},"uuid":{"$binary":"some","$type":"04"},"local":{"ip":"10.0.0.1","port":27017},"remote":{"ip":"203.0.113.100","port":54320},"users":[{"user":"auditUser","db":"admin"}],"roles":[{"role":"dbAdmin","db":"admin"}],"param":{"user":"auditUser","db":"admin","mechanism":"SCRAM-SHA-256"},"result":0}

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event":{"severity":1,"outcome":"unknown","created":"2026-12-31T10:00:00.000Z","category":["info"],"kind":"alert","type":["info"],"reason":"Port scan"},"source":{"ip":"192.0.2.6","port":41000},"destination":{"ip":"192.0.2.100","port":58629},"skt":{"module":"Detection Engine","sniffer":"br0","capture_zone":"default","alert_id":"1111","sensor":"SENSOR-0"},"observer":{"vendor":"Seckiot","product":"Seckiot Citadelle","_type":"NIDS"}}

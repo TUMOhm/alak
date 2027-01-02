@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<165>Jan 22 17:18:19 dt-4 darktrace {"username":"admin","method":"POST","endpoint":"/login","ip":"203.0.113.77","status":401,"description":"Failed login"}

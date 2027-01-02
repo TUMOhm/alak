@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Container Image Stored In AWS By A User
+id: 70fd8dcc-d95c-564f-8cee-1a93211b32e2
+status: stable
+description: An IAM user, not a build program with a role, stored a container image. Whoever starts it runs what is inside.
+level: low
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1204.003
+    - attack.t1525
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains: '"PutImage"'
+    user:
+        PayloadSanitized|re: '"type"\s*:\s*"IAMUser"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and user and not failed
+falsepositives:
+    - Developers without a build program

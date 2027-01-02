@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Traffic Recorded On An ESXi Server
+id: 9af5c18a-7c1f-52b8-9141-3f18d39043ae
+status: stable
+description: Somebody recorded the network traffic of an ESXi server or its virtual machines. It can hold passwords.
+level: high
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1040
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\b(?:pktcap-uw|tcpdump-uw|nc -l)\b'
+    condition: source and command
+
+falsepositives:
+    - An administrator who looks for a fault of the network

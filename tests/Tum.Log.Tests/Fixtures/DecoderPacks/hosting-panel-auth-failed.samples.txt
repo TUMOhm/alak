@@ -1,0 +1,7 @@
+# In the form of lines that others published; names and addresses are made up.
+[2026-12-31 14:06:40 +1000] info [cpaneld] 203.0.113.77 - backup2 "POST /login/?login_only=1 HTTP/1.1" FAILED LOGIN cpaneld: invalid cpanel user backup2 (has_cpuser_file failed)
+[2026-12-31 13:40:15 +1000] info [cpaneld] 203.0.113.77 - root "POST /login/?login_only=1 HTTP/1.1" FAILED LOGIN cpaneld: root login is not permitted to cpaneld
+[2026-12-31 15:29:06 +1000] info [whostmgrd] 203.0.113.77 - web2@example.com "POST /login/?login_only=1 HTTP/1.1" FAILED LOGIN whostmgrd: user password incorrect
+2026-12-31 01:27:36 backup2 203.0.113.77 failed to login
+2026-12-31 22:49:20.774649 [NOTICE] [1226033] [203.0.113.77:45164:HTTP2-41#_AdminVHost] [STDERR] [WebAdmin Console] Failed Login Attempt - username:backup2 ip:203.0.113.77 url:
+2026-12-31 12:22:07.353044 [INFO] [1226038] [203.0.113.77:61120-5#Example] User 'backup2' failed to authenticate.

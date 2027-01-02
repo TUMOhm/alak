@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tippingpoint-attack
+version: "1.0.0"
+vendor: Trend Micro
+name: TippingPoint Filter Match
+description: Decodes the filter matches of TippingPoint intrusion prevention devices.
+priority: 40
+format: tippingpoint-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: tippingpoint
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'ALT,v'
+    - 'BLK,v'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?<lead>ALT|BLK),v\d,[^,]*,"?(?<dev>[^"/,]+)"?/[\d.]+,\d+,\d+,(?<act>\w+),(?<risk>\w+),[\w-]+, ?"(?<name>[^"]*)","[^"]*",(?<proto>\w+)," ?",(?<src>[0-9a-fA-F.]+)[:,](?<spt>\d+),(?<dst>[0-9a-fA-F.]+)[:,](?<dpt>\d+),'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    finding_severity: risk
+    device_action: act
+    device_name: dev
+    client_address: src

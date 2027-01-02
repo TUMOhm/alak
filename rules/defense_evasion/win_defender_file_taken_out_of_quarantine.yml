@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Malware Taken Back Out Of Quarantine
+id: acf1d927-fb27-5f87-948f-5fb7f2020bcb
+status: stable
+description: Somebody brought a file that Defender had locked away back to its place. Look at which file it is and who did it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: windefend
+detection:
+    event:
+        provider: 'Microsoft-Windows-Windows Defender'
+        EventID: '1009'
+    condition: event
+falsepositives:
+    - A harmless program that Defender took for malware

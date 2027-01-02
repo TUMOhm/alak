@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Scanner Tests Where It May Write
+id: fad99647-be75-5736-b683-7d92954d3b8d
+status: stable
+description: The file "delete.me" was written to a shared folder. The network scanner of SoftPerfect does that to find shares where its user may write; ransomware groups use it before they encrypt.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1135
+logsource:
+    product: tumlog
+detection:
+    file:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith: '\delete.me'
+    share:
+        EventID: '5145'
+        RelativeTargetName|endswith: 'delete.me'
+    condition: file or share
+falsepositives:
+    - An administrator who uses this scanner

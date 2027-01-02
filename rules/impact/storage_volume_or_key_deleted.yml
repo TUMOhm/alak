@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Volume Or Encryption Key Deleted
+id: aeb72251-4236-57d2-9a72-82086465aef1
+status: stable
+description: Somebody deleted a volume of the storage Dell EqualLogic or a key on the key server SafeNet KeySecure. Without the key the data cannot be read again.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    volume:
+        logsource.service: 'equallogic'
+        message_text|re: '(?i)^User action:.{0,40}\b(?:volume|snapshot|pool|member)\b.{0,60}\bdelete\b'
+    volume2:
+        logsource.service: 'equallogic'
+        message_text|re: '(?i)^User action:.{0,40}\bdelete\b'
+    key:
+        logsource.product: 'safenet'
+        message_text|re: '(?i)^Deleted (?:key|certificate|backup|user)\b'
+    condition: volume or volume2 or key
+
+falsepositives:
+    - Planned work on the storage

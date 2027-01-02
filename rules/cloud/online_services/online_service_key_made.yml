@@ -1,0 +1,161 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Key, Token Or Machine Account At An Online Service
+id: 765d7362-fa15-561e-83cf-61989855cab5
+status: stable
+description: A new access key, token or account for a program was made at Snowflake, 1Password, GitLab, Cloudflare, JumpCloud, Bitwarden, Atlassian, Databricks, Azure DevOps, HCP Terraform, CircleCI, Doppler, Snyk, LiteLLM, Prisma Cloud, Wiz, Tines or another cloud. It keeps working when the password is changed.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.003
+    - attack.t1098.001
+logsource:
+    product: tumlog
+detection:
+    snow:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*create\s+(?:or\s+replace\s+)?user\b'
+    typ:
+        logsource.product: 'snowflake'
+        QUERY_TYPE: 'CREATE_USER'
+    onep:
+        logsource.product: 'onepassword'
+        audit_action: 'create'
+        object_type:
+            - 'sa'
+            - 'satoken'
+    gitlab:
+        logsource.product: 'gitlab'
+        audit_action|re: '(?i)^(?:personal_access_token|deploy_token|group_deploy_token|deploy_key|project_access_token|group_access_token)_(?:created|added)$'
+    cf:
+        logsource.product: 'cloudflare'
+        resource_type|contains: 'token'
+        audit_action|re: '(?i)create'
+    jc:
+        logsource.product: 'jumpcloud'
+        audit_action|contains:
+            - 'api_key_create'
+            - 'apikey'
+    bw:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'ServiceAccount_Created'
+    atl:
+        logsource.product: 'atlassian'
+        audit_action|re: '(?i)(?:api_?(?:token|key)).*created|created.*api_?(?:token|key)'
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'workspace.scim_token_generated'
+    asana:
+        logsource.product: 'asana'
+        audit_action:
+            - 'service_account_created'
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action:
+            - 'API_KEY_CREATED'
+            - 'API_KEY_ACCESS_LIST_ENTRY_ADDED'
+    zendesk:
+        logsource.product: 'zendesk'
+        source_type: 'api_token'
+        audit_action: 'create'
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:CreateAccessKey|CreateCollApiKey|CreateApiKey|createCredential|createAccessKeyV5|CreateCustomerSecretKey|CreateSmtpCredential|UploadApiKey|CreateUser|createUserV5|AddUser|AddSubAccount|CreateLoginProfile|UpdateUserCapabilities)$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'generateDbToken'
+            - 'createUser'
+            - 'createServicePrincipal'
+            - 'createOAuth2Secret'
+            - 'mfaAddKey'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'Token.PatCreateEvent'
+            - 'Token.SshCreateEvent'
+            - 'Library.ServiceConnectionCreated'
+    terraform:
+        logsource.product: 'terraform'
+        object_type:
+            - 'authentication_token'
+            - 'organization_user'
+            - 'oauth_client'
+            - 'ssh_key'
+        audit_action: 'create'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action:
+            - 'project.api_token.create'
+            - 'project.ssh_key.create'
+            - 'checkout-key.create'
+    doppler:
+        logsource.product: 'doppler'
+        audit_action:
+            - 'team.service_account.token.create'
+            - 'enclave.project.config.service_token.create'
+            - 'team.service_account.create'
+    snyk:
+        logsource.product: 'snyk'
+        audit_action:
+            - 'org.service_account.create'
+            - 'group.service_account.create'
+            - 'group.service_account.edit'
+    litellm:
+        logsource.product: 'litellm'
+        object_type: 'LiteLLM_VerificationToken'
+        audit_action: 'created'
+    prisma:
+        logsource.product: 'prismacloud'
+        audit_action|contains: 'created access key'
+    bitbucket:
+        logsource.product: 'atlassian'
+        audit_action:
+            - 'Personal access token created'
+            - 'Repository access token created'
+            - 'Project access token created'
+            - 'SSH access key added to repository'
+            - 'SSH access key added to project'
+    iru:
+        logsource.product: 'iru'
+        object_type: 'api_token'
+        audit_action:
+            - 'create'
+            - 'update'
+    kolide:
+        logsource.product: 'kolide'
+        details|re: '(?i)^(?:Created an API key|Revealed full API Key|SCIM provider bearer token generated)'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action:
+            - 'CreateServiceAccount'
+            - 'RotateServiceAccountSecret'
+    tines:
+        logsource.product: 'tines'
+        audit_action:
+            - 'AuthenticationTokenCreation'
+    axonius:
+        logsource.product: 'axonius'
+        audit_action:
+            - 'AuditAction.ResetApiKey'
+            - 'AuditAction.AddExternalUser'
+    elastic:
+        logsource.product: 'elasticcloud'
+        audit_action: 'POST'
+        request_url|re: '(?:/auth/keys|_reset-password)$'
+        status|re: '^2'
+    greenhouse:
+        logsource.product: 'greenhouse'
+        object_type: 'ApiCredential'
+        audit_action|endswith: '#create'
+    condition: snow or typ or onep or gitlab or cf or jc or bw or atl or notion or asana or mongo or zendesk or clouds or databricks or devops or terraform or circleci or doppler or snyk or litellm or prisma or bitbucket or iru or kolide or wiz or tines or axonius or elastic or greenhouse
+falsepositives:
+    - Ordinary work of developers and administrators

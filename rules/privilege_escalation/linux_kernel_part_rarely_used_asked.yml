@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Opens A Part Of The Kernel That Exploits Need
+id: 26c7f5cc-009a-5d4c-a007-4e16459c350d
+status: experimental
+description: A program of an ordinary user opened a socket for the crypto functions or for remote procedure calls of the kernel, or got its own user namespace from a home or temporary folder. Few programs do. The exploits Copy Fail (CVE-2026-31431), Fragnesia and DirtyFrag (CVE-2026-46300) and most faults in the packet filter (CVE-2021-22555, CVE-2022-0185, CVE-2022-2586, CVE-2024-1086) begin so. auditd needs rules for socket and unshare to write this.
+references:
+    - https://www.elastic.co/security-labs/copy-fail-dirtyfrag-linux-page-bugs-in-the-wild
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+
+logsource:
+    product: linux
+    service: auditd
+
+detection:
+    call:
+        EventName: 'PROCESS.SYSCALL'
+        success: 'yes'
+    person:
+        PayloadSanitized|re: '\bauid=[1-9]\d{3,8} uid=[1-9]\d{3,8}\b'
+    # a0 is hexadecimal: 26 is AF_ALG, 21 is AF_RXRPC.
+    socket:
+        PayloadSanitized|re: '\barch=c000003e syscall=41 .{0,40}\ba0=2[16] |\barch=c00000b7 syscall=198 .{0,40}\ba0=2[16] |\bsyscall=socket .{0,40}\ba0=2[16] '
+    namespace:
+        PayloadSanitized|re: '\b(?:arch=c000003e syscall=272|arch=c00000b7 syscall=97|syscall=unshare) .{0,40}\ba0=[1357][0-9a-f]{7} '
+        Image|re: '^/(?:tmp|var/tmp|dev/shm|home/[^/.]{1,64}/(?!\.))'
+    filter_known:
+        Image|re: '/(?:cryptsetup|iwd|bluetoothd|systemd\S{0,30}|kcapi\S{0,20}|aklog|bwrap|chrome|podman|buildah)$'
+    condition: call and person and (socket or namespace) and not filter_known
+
+falsepositives:
+    - A program that uses the crypto functions of the kernel

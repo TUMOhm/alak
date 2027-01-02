@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User List Of A SharePoint Site Read Over Its Interface
+id: 1150f187-a39e-5f74-b6a7-af32d7695f60
+status: stable
+description: A request reads all accounts of a SharePoint site over the web interface. Add-ins do this too, but it is the first step of the published attack that signs in to SharePoint without a password (CVE-2023-29357).
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1087
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)/_api/web/(?:siteusers|currentuser|siteusers/web)/?(?:\?|$)'
+    refused:
+        sc-status|re: '^[45]'
+    condition: request and path and not refused
+falsepositives:
+    - Add-ins and reports for SharePoint

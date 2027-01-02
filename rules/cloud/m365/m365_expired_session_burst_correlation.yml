@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Expired Microsoft 365 Session Used Again And Again
+id: 01389a8a-a97c-50ad-92b8-7b94a858a4e9
+status: stable
+description: The cookie of an expired sign-in session was sent fifteen times within ten minutes for one account. A program that replays a stolen cookie does that.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1550.004
+    - attack.t1539
+correlation:
+    type: event_count
+    rules:
+        - 47565517-362f-5e98-8bdc-8377c38b30bf # m365_expired_session_used
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 15
+    generate: false
+falsepositives:
+    - A program that does not ask its user to sign in again

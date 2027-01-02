@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134> 01/02/2027:09:10:11 GMT adc-2 0-PPE-1 : default GUI CMD_EXECUTED 600001 0 : User nsroot - Remote_ip 203.0.113.9 - Command "login nsroot ********" - Status "ERROR: Invalid username or password"
+<134> 01/02/2027:09:10:11 GMT adc-2 0-PPE-1 : default AAA LOGIN_FAILED 600001 0 : "Failed login attempt: User user1 - Client_ip 203.0.113.9 - Failure_reason \"External authentication server denied access\" - Browser_type \"Mozilla/5.0\""

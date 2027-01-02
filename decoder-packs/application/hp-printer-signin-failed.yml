@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hp-printer-signin-failed
+version: "1.1.0"
+vendor: HP
+name: HP Printer Sign-in Failed
+description: Decodes refused sign-ins at HP printers and copiers.
+priority: 30
+format: hp-printer-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: hp
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'printer: '
+    - 'scanner: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?: ?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+))? ?(?:printer|scanner): (?<why>[^;]*(?:[Aa]uthentication|[Ss]ign[ -]?[Ii]n|[Ll]ogin|[Pp]assword)[^;]*); time="[^"]*" user="(?<user>[^"]*)"[^"]*source_IP="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])".*outcome=fail'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

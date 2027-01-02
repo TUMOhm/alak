@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[31/Dec/2026 06:41:25] IP address 192.0.2.77 found in DNS blacklist zen.example.org, mail from <a@example.net> to <malee@example.com> rejected

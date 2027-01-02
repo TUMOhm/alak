@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Link Or File Of A Spam Mail Opened
+id: d7d5f092-d007-564c-91f7-056adfee9b0b
+status: stable
+description: A person clicked a link or fetched a file in a mail that Gmail had marked as spam.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+    - attack.t1566.002
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    spam:
+        PayloadSanitized|re: '"is_spam"\s*,\s*"(?:value|intValue|boolValue)"\s*:\s*(?:true|"true")'
+    k:
+        PayloadSanitized|re: '"mail_event_type"\s*,\s*"(?:value|intValue|boolValue)"\s*:\s*"?(?:15|17)\b'
+    condition: gw and spam and k
+falsepositives:
+    - A wanted mail that was marked by mistake

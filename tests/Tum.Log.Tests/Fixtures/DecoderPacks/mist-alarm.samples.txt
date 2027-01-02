@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+{ "topic": "alarms", "events": [ { "aps": [ "00005e005301" ], "count": 16, "last_seen": 1798858801, "ssids": [ "office" ], "timestamp": 1798858801, "type": "rogue-ap-detected", "site_id": "site-1" } ] }

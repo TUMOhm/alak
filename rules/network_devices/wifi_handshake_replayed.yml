@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Exchange Of The Wi-Fi Repeated In A Wrong Way
+id: 1f49e6ad-3159-57b9-84a6-37f1bf03596b
+status: stable
+description: An access point got a message of the key exchange with a counter that it did not expect. Mostly a weak signal; a known attack on WPA2 does this too.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'unexpected replay counter'
+            - 'invalid replay counter'
+    condition: event
+
+falsepositives:
+    - A telephone far from the access point

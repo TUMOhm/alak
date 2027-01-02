@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Script Spells Names In Odd Upper And Lower Case
+id: 308353e6-b057-5d6c-8810-6f6cf302c9ce
+status: stable
+description: A PowerShell script writes names of .NET or PowerShell with capital letters in the middle of the words. Nobody types like that; programs that hide attacks from scanners do.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1027
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        ScriptBlockText|re: '\b(?i:system)(?<=[a-z][A-Z][A-Za-z]{0,4})\.(?i:io|convert|net|text|security|reflection|management)\b|\b(?i:new)-(?i:object)(?<=[a-z][A-Z][A-Za-z]{0,4})\b'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '\b(?i:system)(?<=[a-z][A-Z][A-Za-z]{0,4})\.(?i:io|convert|net|text|security|reflection|management)\b|\b(?i:new)-(?i:object)(?<=[a-z][A-Z][A-Za-z]{0,4})\b'
+    condition: script or command
+falsepositives:
+    - None known

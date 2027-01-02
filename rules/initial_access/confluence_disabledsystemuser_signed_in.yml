@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Factory Account Of A Confluence App Signed In
+id: b74ec21c-5d3a-5212-b10b-0ab5f1dce3b1
+status: stable
+description: Somebody signed in to Confluence as disabledsystemuser. The app Questions for Confluence creates this account with a password that is public (CVE-2022-26138).
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1078.001
+logsource:
+    product: tumlog
+detection:
+    account:
+        PayloadSanitized|re: '(?i)\bdisabledsystemuser\b'
+    success:
+        PayloadSanitized|re: '(?i)\b(?:succeeded|successful(?:ly)?|success)\b'
+    condition: account and success
+falsepositives:
+    - None known

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"type":"threats","id":"182612","attributes":{"aggregationKey":"P_6E29","severity":"s4","rank":270,"score":70,"name":"POWERSHELL_56039776.EXE","type":"pe","status":"new","firstDetected":"2026-12-31T10:00:00.000Z","lastDetected":"2026-12-31T10:00:00.000Z","hashes":{"sha256":"6E29"}}}

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Shared With A Guest
+id: 5db228f2-1501-538d-957e-3c287d61091e
+status: stable
+description: A file or folder of SharePoint or OneDrive was shared with a person outside the organisation.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1567.002
+    - attack.t1213.002
+logsource:
+    product: tumlog
+detection:
+    m:
+        logsource.product: 'm365'
+        Operation:
+            - 'AddedToSecureLink'
+            - 'SharingInvitationCreated'
+            - 'SharingSet'
+    g:
+        TargetUserOrGroupType: 'Guest'
+    condition: m and g
+falsepositives:
+    - Everyday work with partners

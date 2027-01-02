@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Of Windows Gives A User Rights On A System File
+id: f1471bd3-0109-5162-97c6-f5c68e21c9de
+status: experimental
+description: A process of SYSTEM changed who may write a file in the Windows or program folder and named a single account of the domain or computer. Faults in the package service let a user do this through a link (CVE-2019-0841, CVE-2019-1064, CVE-2019-1129, CVE-2019-1130, CVE-2019-1253, CVE-2019-1385). Windows records it only for files with auditing.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.defense_evasion
+    - attack.t1222.001
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: '4670'
+        SubjectLogonId: '0x3e7'
+        ObjectType: 'File'
+        ObjectName|re: '(?i)^[a-z]:\\(?:Windows\\(?!Temp\\)|Program Files)'
+        ProcessName|endswith: '\svchost.exe'
+    user:
+        NewSd|re: '\(A;[^)]{0,40};(?:FA|GA|0x1f01ff);;;S-1-5-21-[\d-]{5,60}\)'
+    condition: event and user
+
+falsepositives:
+    - A program of the store that an administrator moves to another disk

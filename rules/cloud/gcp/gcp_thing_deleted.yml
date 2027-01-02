@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Table, Name Zone Or Firewall Rule Of Google Cloud Deleted
+id: 10e6cecb-bf9b-5c37-9b70-38e8110f9a7a
+status: stable
+description: A person deleted a table or data set of BigQuery, a zone of names or a firewall rule.
+level: low
+tags:
+    - attack.impact
+    - attack.defense_evasion
+    - attack.t1485
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    s:
+        protoPayload.methodName|contains:
+            - 'dns.managedZones.delete'
+            - 'compute.firewalls.delete'
+            - 'DatasetService.DeleteDataset'
+            - 'TableService.DeleteTable'
+            - 'datasetservice.delete'
+    q:
+        PayloadSanitized|re: '"statementType"\s*:\s*"(?:DROP_(?:TABLE|SCHEMA|DATABASE|SNAPSHOT_TABLE)|TRUNCATE_TABLE)"'
+    condition: gcp and (s or q) and not robot and not bad
+falsepositives:
+    - Ordinary administration

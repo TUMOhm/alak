@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Data Sent To A SharePoint Page That Takes None
+id: 1e92524c-a514-552a-9996-1057307dcf45
+status: experimental
+description: The sign-out, gallery or list-of-links page of SharePoint received data, or the page for trusted sign-in failed over it. Browsers only open the first three. Attackers sent prepared objects to them in 2026 to run programs on the server without a password (CVE-2026-50522, CVE-2026-58644, CVE-2026-65660); the list of links was used for CVE-2020-1147. Look next for a shell below w3wp.exe and for new pages in the LAYOUTS folder.
+references:
+    - https://kudelskisecurity.com/research/widespread-exploitation-of-microsoft-sharepoint
+    - https://www.esecurityplanet.com/cybersecurity-threats/news-sharepoint-cve-2026-65660-active-exploitation
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    category: webserver
+
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+        PayloadSanitized|re: '(?:"|\s)POST /'
+    page:
+        RequestPath|re: '(?i)/_layouts/(?:1[4-6]/)?(?:SignOut|AddGallery|quicklinks)\.aspx$'
+    trust:
+        RequestPath|re: '(?i)/_trust/(?:default\.aspx)?$'
+        StatusCode: 500
+    filter_refused:
+        StatusCode:
+            - 401
+            - 403
+            - 404
+            - 405
+    condition: request and (page or trust) and not filter_refused
+
+falsepositives:
+    - A sign-in service whose certificate has just been changed, for the page for trusted sign-in

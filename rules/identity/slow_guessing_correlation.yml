@@ -17,6 +17,8 @@ correlation:
         - 0e5a7c1d-9b34-4f7e-8a26-6d1c3e5f7b90 # network_device_auth_failure
         - 13d3e0ba-6d8f-51e4-a34f-b65928df71a3 # aws_signin_refused
         - 28ab30e9-cbb9-57c2-967b-afa3a56a04db # gworkspace_signin_refused
+        - 4b134f41-c139-5446-9bbb-6dd514654d6f # auth0_signin_refused
+        - aa42a128-c708-5e96-a9d7-d5158c8768fe # online_service_signin_refused
     group-by:
         - ClientIp
     timespan: 6h

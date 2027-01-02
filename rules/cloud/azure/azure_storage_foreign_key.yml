@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure File Encrypted With A Key Of Somebody Else
+id: 5e78dcd4-6ef1-556f-99bb-f7fa00352306
+status: stable
+description: A file in Azure Storage cannot be read because it was encrypted with a key that the reader does not have. Intruders write files again with their own key and then ask for money.
+level: high
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    az:
+        logsource.product: 'azure'
+        logsource.service: 'storage'
+    s:
+        status_text:
+            - 'BlobUsesCustomerSpecifiedEncryption'
+            - 'BlobCustomerSpecifiedEncryptionMismatch'
+    condition: az and s
+falsepositives:
+    - A program of the company that brings its own key

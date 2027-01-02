@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kerio-connect-signin-failed
+version: "1.0.0"
+vendor: Kerio
+name: Kerio Connect Sign-in Failed
+description: Decodes refused sign-ins in the log of Kerio Connect.
+priority: 31
+format: kerio-connect-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: kerio
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' login from '
+    - 'Administration login into '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[[\w/]+ [\d:]+\] (?<why>Failed \w+ login|Administration login into [\w ]+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?: with SASL method [\w-]+\.| failed: .*|\.)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

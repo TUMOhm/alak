@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Endpoint Product Saw Several Suspicious Things On One Computer
+id: 035fbb15-7888-50ff-97df-080dd90c6152
+status: stable
+description: Three different suspicious things were seen on one computer within an hour by its antivirus or endpoint product.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204
+correlation:
+    type: value_count
+    rules:
+        - 5dea84b3-6481-5e25-833a-12feaba1b631 # endpoint_attack_seen
+    group-by:
+        - Hostname
+    field: EventName
+    timespan: 1h
+    condition:
+        gte: 3
+    generate: true
+falsepositives:
+    - A security test

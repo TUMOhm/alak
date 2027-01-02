@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Tries Many Ports Of Another
+id: 0f21fcbd-4d29-5b4f-bef3-1f12c4543b94
+status: stable
+description: One address opens very short connections to sixty different ports of the same computer within five minutes, and the firewall lets them through. That is a port scan.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1046
+correlation:
+    type: value_count
+    rules:
+        - e3ba8daa-63ec-5266-a2be-ba4303b61b56 # short_connection_step
+    group-by:
+        - ClientIp
+        - DestinationIp
+    timespan: 5m
+    field: DestinationPort
+    condition:
+        gte: 60
+    generate: false
+falsepositives:
+    - A vulnerability scanner of your own

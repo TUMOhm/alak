@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[Dec 31 12:56:59] SECURITY[77]: res_security_log.c:114 security_event_stasis_cb: SecurityEvent="InvalidAccountID",EventTV="2026-12-31T12:56:59.192+0700",Severity="Error",Service="PJSIP",EventVersion="1",AccountID="6001",SessionID="2kOi",LocalAddress="IPV4/UDP/192.0.2.2/5060",RemoteAddress="IPV4/UDP/192.0.2.5/56433"

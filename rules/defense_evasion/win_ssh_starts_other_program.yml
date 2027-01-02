@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Client Used To Start Another Program On Windows
+id: adc05441-ef1e-594d-ab85-285ede411a85
+status: stable
+description: The SSH programs of Windows were told to start a program or to load a library from a folder that anybody may write to. Shortcuts in fraud mail use this to start malware with a trusted program.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1202
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:ssh|scp|sftp)(?:\.exe)?"?\s.{0,200}\b(?:KnownHostsCommand|ProxyCommand|LocalCommand)=\s*\\?"?[^"]{0,120}?(?:\bcmd(?:\.exe)?"?\s+/c|\\cmd\.exe|powershell|pwsh|mshta|wscript|\\users\\[^"]{1,120}\.(?:exe|bat|cmd|js|vbs|ps1)|\\programdata\\|\\temp\\)'
+            - '(?i)\b(?:scp|sftp)(?:\.exe)?"?\s.{0,80}-[SD]\s*"?[a-z]:\\(?!program files|windows\\system32\\openssh)[^"]{1,160}\.(?:exe|cmd|bat)'
+            - '(?i)\bssh(?:-keygen|-add)?(?:\.exe)?"?\s.{0,160}(?:PKCS11Provider=|-D\s+)\\?"?(?:\\\\|[a-z]:\\users\\|[a-z]:\\programdata\\|[a-z]:\\temp\\)[^"]{1,160}\.dll'
+    condition: start and command
+falsepositives:
+    - A developer with a self-made jump script

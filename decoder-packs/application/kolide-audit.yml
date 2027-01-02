@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kolide-audit
+version: "1.0.0"
+vendor: Kolide
+name: Kolide Audit Log
+description: Decodes the audit log of Kolide.
+priority: 32
+format: kolide-audit
+category: AuditTrail
+
+logsource:
+  product: kolide
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"actor_name"'
+    - '"description"'
+    - '"timestamp"'
+  condition: all
+  exclude_literals:
+    - '"action"'
+    - '"table_name"'
+    - '"action_label"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [timestamp, data.timestamp]
+  client_ip: data.ip_address
+  user_id: [data.actor_name, actor_name]
+  event_name: type
+  attributes:
+    details: [data.description, description]

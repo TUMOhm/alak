@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sabnzbd-signin-failed
+version: "1.0.0"
+vendor: SABnzbd
+name: SABnzbd Sign-in Failed
+description: Decodes refused sign-ins in the log of SABnzbd.
+priority: 31
+format: sabnzbd-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: sabnzbd
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Mislukte login poging van '
+    - 'Fehlerhafter Login Versuch von '
+    - 'Echec de la tentative de connexion de '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[\d-]+ [\d:,]+::WARNING::\[interface:\d+\] (?<why>Mislukte login poging|Fehlerhafter Login Versuch|Echec de la tentative de connexion) (?:van|von|de) (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?: \(X-Forwarded-For: [^)]*\))? \['
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

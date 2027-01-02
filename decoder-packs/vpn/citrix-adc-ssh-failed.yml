@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-ssh-failed
+version: "1.0.0"
+vendor: Citrix
+name: Citrix ADC SSH Sign-in Failed
+description: Decodes refused sign-ins by SSH on Citrix ADC and NetScaler Gateway.
+priority: 28
+format: citrix-adc-ssh-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'SSHD Message'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : (?:default )?SSHD Message \d+ \d+ : +"?(?<why>Failed \S+) for (?:invalid user )?(?<user>.*) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  source_port: spt
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

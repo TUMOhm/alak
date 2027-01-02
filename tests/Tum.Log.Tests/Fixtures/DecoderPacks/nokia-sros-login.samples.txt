@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<190>Jan  2 10:01:01 192.0.2.1 pe1: 2021 Base SECURITY-MINOR-ssh_user_login-2009 [admin]:  User admin from 203.0.113.9 logged in
+<190>Jan  2 10:01:02 192.0.2.1 pe1: 2024 management SECURITY-MINOR-ssh_user_login-2009 [somchai]:  User somchai from 10.0.0.4 logged in
+<190>Jan  2 10:01:02 192.0.2.1 pe1: 2025 management SECURITY-MINOR-ssh_user_login-2009 [somchai]:  User somchai from 10.0.0.5 logged in
+<190>Jan  2 10:01:02 192.0.2.1 pe1: 2026 management SECURITY-MINOR-ssh_user_login-2009 [somchai]:  User somchai from 10.0.0.6 logged in

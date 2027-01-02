@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Limit Of Open Requests On The File Server Raised
+id: 43c314f0-3fcb-5629-bb4e-6f3bc794bda8
+status: stable
+description: The number of requests that the file server takes at once was set to the highest value. Several encryptors (BlackCat, Kyber) do that right before they encrypt shared folders.
+level: high
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bLanmanServer\\Parameters\b.{0,40}\bMaxMpxCt\b.{0,40}\b(?:65535|0xffff)\b'
+    condition: start and command
+falsepositives:
+    - Tuning of a file server from an old guide

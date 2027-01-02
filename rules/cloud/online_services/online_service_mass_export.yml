@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Large Export From An Online Service
+id: d4531831-3495-5ffd-858c-9804388cc7b3
+status: stable
+description: Ten thousand records of Salesforce were read in one go, or the content of a Bitwarden or 1Password vault, a GitLab project, a Slack workspace or Atlassian was exported.
+level: medium
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    sf:
+        logsource.product: 'salesforce'
+        OPERATION_TYPE:
+            - 'query'
+            - 'queryAll'
+        RECORDS_PROCESSED|re: '^\d{5,}$'
+    bw:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'Organization_ClientExportedVault'
+            - 'User_ClientExportedVault'
+    op:
+        logsource.product: 'onepassword'
+        audit_action: 'export'
+    gl:
+        logsource.product: 'gitlab'
+        audit_action:
+            - 'project_export_file_download_started'
+            - 'project_export_created'
+            - 'group_export_file_download_started'
+    slack:
+        logsource.product: 'slack'
+        audit_action|contains:
+            - 'export_started'
+            - 'export_completed'
+            - 'manual_export'
+            - 'scheduled_export'
+    atl:
+        logsource.product: 'atlassian'
+        audit_action|contains:
+            - 'space_exported'
+            - 'backup'
+            - 'export'
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'workspace.content_exported'
+            - 'workspace.audit_log_exported'
+    asana:
+        logsource.product: 'asana'
+        audit_action:
+            - 'workspace_export_started'
+    condition: sf or bw or op or gl or slack or atl or notion or asana
+falsepositives:
+    - Backups and reports that are set up

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<14>Jan  2 09:10:11 sw-1 <Info:cli.logRemoteCmd> 192.0.2.9 (ssh) admin: show log

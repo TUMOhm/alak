@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Words Put Together From Pieces
+id: c58e14ca-2641-57ac-b961-f32ac979ded3
+status: stable
+description: A script puts several short pieces of words together with the format sign, as in {1}{0} -f. Programs that hide PowerShell code write it like this.
+level: high
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059.001
+    - attack.t1027.010
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '{1}'
+        CommandLine|re:
+            - '(?i)["''](?:\{\d{1,2}\}){2,}\\?["'']{1,2}\s{0,3}-f\s{0,3}\(?["''][^"''\s]{0,12}["''],\s{0,3}["''][^"''\s]{1,12}["''].{0,600}(?:\{\d{1,2}\}){2,}\\?["'']{1,2}\s{0,3}-f'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '{1}'
+        ScriptBlockText|re:
+            - '(?i)["''](?:\{\d{1,2}\}){2,}\\?["'']{1,2}\s{0,3}-f\s{0,3}\(?["''][^"''\s]{0,12}["''],\s{0,3}["''][^"''\s]{1,12}["''].{0,600}(?:\{\d{1,2}\}){2,}\\?["'']{1,2}\s{0,3}-f'
+    condition: (start and command) or script
+falsepositives:
+    - None known

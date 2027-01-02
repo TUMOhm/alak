@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Remote Management Used From A Script Library
+id: 183ae66e-c7b1-5936-9726-a6d74f6d010d
+status: stable
+description: Somebody steers a Windows computer over Windows Remote Management with a library for Python, Ruby or Go, not with Windows itself. Configuration tools on Linux do this from a few known servers; attack tools are built on the same libraries.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.006
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)^/wsman(?:\?|$)'
+    agent:
+        cs-user-agent|re: '(?i)(?:python (?:psrp|winrm)|pywinrm|python-requests|ruby winrm|go-?winrm|go-http-client)'
+    condition: request and path and agent
+falsepositives:
+    - Ansible, Chef and similar tools

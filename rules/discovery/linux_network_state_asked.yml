@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Asks For The Network State
+id: 69acb5f6-394d-4ea0-8a3b-4a4aebfb8b71
+status: stable
+description: A user ran a command in a shell that shows the addresses, the neighbours, the routes, the connections or the firewall of a Linux computer. Administrators do this every day; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1016
+    - attack.t1049
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    tool:
+        Image|endswith:
+            - '/arp'
+            - '/netstat'
+            - '/ifconfig'
+            - '/route'
+            - '/net-tools'
+    shell:
+        ParentImage|endswith:
+            - '/bash'
+            - '/zsh'
+    audit:
+        EventName: 'PROCESS.CREATE'
+        login_user|re: '\S'
+    # Sysmon for Linux often leaves the parent empty; its LogonId is the number of the signed-in user.
+    sysmon:
+        EventID: '1'
+        LogonId|re: '^[1-9][0-9]{3,8}$'
+    condition: tool and (shell or audit or sysmon)
+falsepositives:
+    - Administrators, every day

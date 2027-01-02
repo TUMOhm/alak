@@ -45,11 +45,20 @@ namespace Tum.Log.Infrastructure.Decoders
         // The fields that the kernel or a program writes as text: quoted, or unquoted hex. All others are numbers or fixed words.
         private static readonly HashSet<string> TextFields = new(StringComparer.Ordinal)
         {
-            "exe", "comm", "key", "cmd", "cwd", "proctitle", "name", "acct", "grp", "ocomm"
+            "exe", "comm", "key", "cmd", "cwd", "proctitle", "name", "acct", "grp", "ocomm", "path", "sw"
+        };
+
+        // auditd prints "UNKNOWN[number]" for a record that is newer than its own list of names (linux/audit.h).
+        private static readonly Dictionary<string, string> NewerTypes = new(StringComparer.Ordinal)
+        {
+            ["UNKNOWN[1338]"] = "DM_CTRL", ["UNKNOWN[1339]"] = "DM_EVENT", ["UNKNOWN[1420]"] = "IPE_ACCESS",
+            ["UNKNOWN[1421]"] = "IPE_CONFIG_CHANGE", ["UNKNOWN[1422]"] = "IPE_POLICY_LOAD",
+            ["UNKNOWN[1423]"] = "LANDLOCK_ACCESS", ["UNKNOWN[1424]"] = "LANDLOCK_DOMAIN",
+            ["UNKNOWN[1808]"] = "INTEGRITY_USERSPACE"
         };
 
         [GeneratedRegex(
-            @"^(?:node=(?<node>\S{1,255})\s+)?type=(?<type>[A-Z][A-Z0-9_]{1,39})\s+msg=audit\((?:(?<sec>\d{1,12})|(?<date>\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4} \d{2}:\d{2}:\d{2}))\.(?<ms>\d{1,3}):(?<serial>\d{1,20})\)\s?:\s?(?<body>.*)$",
+            @"^(?:node=(?<node>\S{1,255})\s+)?type=(?<type>[A-Z][A-Z0-9_]{1,39}|UNKNOWN\[\d{4}\])\s+msg=audit\((?:(?<sec>\d{1,12})|(?<date>\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4} \d{2}:\d{2}:\d{2}))\.(?<ms>\d{1,3}):(?<serial>\d{1,20})\)\s?:\s?(?<body>.*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex RecordRegex();
@@ -111,6 +120,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 string type = record.Groups["type"].Value;
+                type = NewerTypes.GetValueOrDefault(type, type);
                 bool execve = type == "EXECVE";
 
                 // A program's own record comes inside msg='...'. What the kernel wrote around it is read first, so that the
@@ -319,6 +329,20 @@ namespace Tum.Log.Infrastructure.Decoders
                     eventName = "AUDIT.CONFIG_CHANGE";
                     Copy(f, extracted, ("op", "operation"), ("audit_enabled", "audit_enabled"), ("old", "old_value"), ("key", "audit_key"), ("list", "audit_list"));
                     break;
+                case "AVC" or "USER_AVC":   // SELinux: which program was refused what
+                    eventName = "AUDIT." + type;
+                    Copy(f, extracted, ("comm", "comm"), ("exe", TumLogAttributes.Image), ("pid", TumLogAttributes.ProcessId), ("path", "TargetFilename"),
+                        ("name", "object_name"), ("dev", "device"), ("scontext", "source_context"), ("tcontext", "target_context"),
+                        ("tclass", "target_class"), ("permissive", "permissive"));
+                    int open = raw.IndexOf("denied", StringComparison.Ordinal);
+                    open = open < 0 ? -1 : raw.IndexOf('{', open);
+                    int close = open < 0 ? -1 : raw.IndexOf('}', open);
+                    if (close > open + 1)
+                    {
+                        extracted["permission"] = raw[(open + 1)..close].Trim();
+                    }
+
+                    break;
                 case "SERVICE_START" or "SERVICE_STOP":   // systemd wrote it
                     eventName = type == "SERVICE_STOP" ? "SERVICE.STOP" : "SERVICE.START";
                     Copy(f, extracted, ("unit", "service_name"), ("exe", TumLogAttributes.Image));
@@ -332,7 +356,8 @@ namespace Tum.Log.Infrastructure.Decoders
                     Copy(f, extracted, ("op", "operation"), ("acct", "target_user"), ("grp", "target_group"), ("exe", TumLogAttributes.Image),
                         ("pid", TumLogAttributes.ProcessId), ("opid", "target_process_id"), ("ocomm", "target_process"), ("comm", "comm"),
                         ("cwd", "CurrentDirectory"), ("addr", "remote_address"), ("dev", "device"), ("prom", "promiscuous"), ("sig", "signal"),
-                        ("terminal", "terminal"));
+                        ("terminal", "terminal"), ("cmd", "CommandLine"), ("name", "object_name"), ("path", "TargetFilename"), ("cause", "reason"),
+                        ("rule", "policy_rule"), ("module", "module"), ("sw", "package"), ("gpg_res", "signature_good"));
                     break;
                 default:
                     eventName = type == "ADD_USER" ? "ACCOUNT.USER_ADD" : "ACCOUNT.GROUP_ADD";

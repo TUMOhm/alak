@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights In A Kubernetes Cluster Given Through Azure
+id: 73183a2b-da5d-5c30-8e69-f279bc38c3ef
+status: stable
+description: Somebody was given rights in a Kubernetes cluster that Azure manages.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.006
+logsource:
+    product: tumlog
+detection:
+    s:
+        PayloadSanitized|contains:
+            - 'rbac.authorization.k8s.io/rolebindings/write'
+            - 'rbac.authorization.k8s.io/clusterrolebindings/write'
+    step:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: s and not step
+falsepositives:
+    - A new member of the cluster team

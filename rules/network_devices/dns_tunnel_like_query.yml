@@ -15,12 +15,14 @@ logsource:
 detection:
     long_label:
         dns_query|re: '^(?:[^.]{1,63}\.){0,3}[0-9a-zA-Z+/=_]{50,63}\.'
+    long_txt:
+        dns_type: 'TXT'
+        dns_query|re: '^[0-9a-zA-Z+/=_.-]{80,255}$'
+    two_long_labels:
+        dns_query|re: '^(?:[^.]{1,63}\.)?[0-9a-z+/=_]{32,63}\.[0-9a-z+/=_]{32,63}\.'
     tunnel_type:
-        dns_type:
-            - 'NULL'
-            - 'TYPE10'
-            - 'TYPE65399'
-            - 'PRIVATE'
+        # As a plain value the word NULL means that the field is missing.
+        dns_type|re: '^(?:NULL|TYPE10|TYPE65399|PRIVATE)$'
     # Products that put a checksum into the name to ask their maker about a file, site or sender.
     reputation:
         dns_query|endswith:
@@ -41,6 +43,6 @@ detection:
             - '.cymru.com'
             - '.in-addr.arpa'
             - '.ip6.arpa'
-    condition: (long_label or tunnel_type) and not reputation
+    condition: (long_label or long_txt or two_long_labels or tunnel_type) and not reputation
 falsepositives:
     - Reputation services of products that are not listed

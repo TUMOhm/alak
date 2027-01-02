@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Forbidden Command Or Text In A Recorded Session
+id: 25231619-3e4a-533b-a554-a0cd62903952
+status: stable
+description: One Identity Safeguard for Privileged Sessions saw a command, window title or text in an administrator session that its policy watches for.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'OneIdentity'
+        cef_product: 'SPS'
+        cef_name: 'ChannelAlert'
+    condition: event
+
+falsepositives:
+    - Patterns that are too wide

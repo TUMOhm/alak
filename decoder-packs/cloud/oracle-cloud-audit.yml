@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: oracle-cloud-audit
+version: "1.0.0"
+vendor: Oracle
+name: Oracle Cloud Audit
+description: Decodes the audit events of Oracle Cloud Infrastructure.
+priority: 32
+format: oracle-cloud-audit
+category: AuditTrail
+
+logsource:
+  product: oraclecloud
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"cloudEventsVersion"'
+    - '"eventTypeVersion"'
+    - '"compartmentId"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: eventTime
+  client_ip: data.identity.ipAddress
+  user_id: [data.identity.principalName, data.identity.principalId]
+  event_name: data.eventName
+  attributes:
+    audit_action: data.eventName
+    service_name: source
+    target_name: data.resourceName
+    status: data.response.status

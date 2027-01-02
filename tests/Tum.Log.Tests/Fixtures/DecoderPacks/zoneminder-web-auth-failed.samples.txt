@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[Thu Dec 31 10:00:00.522240 2026] [:error] [pid 1795] [client 192.0.2.6:50700] WAR [Login denied for user "malee"], referer: https://cam.example.com/

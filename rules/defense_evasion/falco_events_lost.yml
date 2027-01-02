@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falco Does Not See Everything
+id: 8d3fcaf7-64ba-539a-b4fa-b320f2648373
+status: stable
+description: Falco lost events because too many came at once. Somebody may make this flood to hide what they do.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'FALCO.ALERT'
+        PayloadSanitized|contains: 'syscall event drop'
+    condition: event
+
+falsepositives:
+    - A busy computer with a small buffer

@@ -1,0 +1,80 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloud Security Service Reports An Attack It Rates As Small
+id: 8b402b30-6f6b-5602-8d69-1a1b6f5065c8
+status: stable
+description: GuardDuty through AWS Security Hub, Google Security Command Center, Microsoft Sentinel, Defender for Cloud, Sysdig, Upwind, Prisma Cloud or SOCRadar reports the behaviour of an attacker and rates it low or medium, for example guessing passwords of a server. Many of them for one server mean it is open to the internet without need.
+level: low
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1110
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    hub:
+        PayloadSanitized|contains: 'ProductArn'
+    threat:
+        PayloadSanitized|contains:
+            - '"TTPs/'
+            - '"Unusual Behaviors/'
+            - '"Effects/'
+    small:
+        PayloadSanitized|re: '"Label"\s*:\s*"(LOW|MEDIUM|INFORMATIONAL)"'
+    done:
+        PayloadSanitized|re: '"Status"\s*:\s*"(RESOLVED|SUPPRESSED)"|"RecordState"\s*:\s*"ARCHIVED"'
+    scc:
+        finding.findingClass: 'THREAT'
+        finding.severity:
+            - 'LOW'
+            - 'MEDIUM'
+        finding.state: 'ACTIVE'
+    sentinel:
+        logsource.product: 'sentinel'
+        finding_severity:
+            - 'Medium'
+            - 'Low'
+        alert_status:
+            - 'New'
+            - 'Active'
+    mdc:
+        logsource.product: 'azure'
+        logsource.service: 'defender_for_cloud'
+        finding_severity:
+            - 'Medium'
+            - 'Low'
+        alert_status:
+            - 'New'
+            - 'InProgress'
+    sysdig:
+        logsource.product: 'sysdig'
+        finding_severity:
+            - '4'
+            - '5'
+        finding_category:
+            - 'runtime'
+            - 'remote'
+    upwind:
+        logsource.product: 'upwind'
+        finding_type:
+            - 'runtime_threat'
+            - 'network_threat'
+            - 'api_threat'
+        finding_severity:
+            - 'LOW'
+            - 'MEDIUM'
+        alert_status: 'open'
+    prisma:
+        logsource.product: 'prismacloud'
+        finding_type: 'anomaly'
+        alert_status: 'open'
+    radar:
+        logsource.product: 'socradar'
+        finding_title|re: '(?i)impersonat|phishing'
+        alert_status|re: '(?i)open'
+    condition: (hub and threat and small and not done) or scc or sentinel or mdc or sysdig or upwind or prisma or radar
+falsepositives:
+    - Servers that are meant to be reached from the internet

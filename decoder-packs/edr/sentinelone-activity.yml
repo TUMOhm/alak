@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sentinelone-activity
+version: "1.1.0"
+vendor: SentinelOne
+name: SentinelOne activity
+description: Decodes activities of the SentinelOne console: threats found, own rules that fired and the work of administrators.
+priority: 32
+format: sentinelone-activity
+event_name: EDR.ACTIVITY
+category: AuditTrail
+
+logsource:
+  product: sentinelone
+  service: activity
+  category: audit
+
+match:
+  literals:
+    - '"activityType"'
+    - '"primaryDescription"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: createdAt
+  client_ip: [data.ipaddress, data.agentipv4]
+  user_id: [data.username, data.fullscopeusername]
+  hostname: data.computername
+  severity: [data.severity, data.confidencelevel]
+  attributes:
+    activity_type: activityType
+    changes: primaryDescription
+    threat_name: data.filedisplayname
+    file_path: data.filepath
+    rule_name: data.rulename
+    confidence: data.confidencelevel

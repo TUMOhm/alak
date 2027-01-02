@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Group Of VMware Lets Machines Hear Everything
+id: da785f90-729d-5db4-997f-9d652515eeff
+status: stable
+description: Somebody allowed a virtual machine to hear the traffic of others, or to send with a forged address, in a port group of VMware.
+level: high
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1040
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '(?i)(?:allowPromiscuous|macChanges|forgedTransmits)(?:\.value)?\W{1,5}true|--allow-promiscuous[= ](?:true|1|yes)'
+    condition: event
+
+falsepositives:
+    - A sensor for network traffic; a laboratory

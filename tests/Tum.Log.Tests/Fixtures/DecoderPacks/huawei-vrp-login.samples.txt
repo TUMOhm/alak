@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>Dec 31 2026 10:08:01 hw1 %%01SHELL/5/LOGIN(s)[13]:VTY login from 192.0.2.6, VpnInstanceName=, UserName=somchai.

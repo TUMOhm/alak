@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sophos-taegis-alert
+version: "1.0.0"
+vendor: Sophos
+name: Sophos Taegis Alert
+description: Decodes alerts of Sophos Taegis XDR (Secureworks), title, weight, certainty, technique and person.
+priority: 31
+format: sophos-taegis-alert
+event_name: TAEGIS.ALERT
+category: SecurityThreat
+
+logsource:
+  product: sophos
+  service: taegis
+  category: edr
+
+match:
+  literals:
+    - '"sensor_types"'
+    - '"alert://'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: combined_username
+  attributes:
+    finding_title: metadata.title
+    threat_score: threat_score
+    finding_severity: metadata.severity
+    certainty: metadata.confidence
+    alert_status: status
+    technique: attack_technique_ids.0
+    finding_description: metadata.description

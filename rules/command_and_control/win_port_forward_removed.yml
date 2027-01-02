@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Forwarding Of Windows Removed Again
+id: 5a4dc1b2-a904-5aaf-9f6f-309ddb15b3d3
+status: stable
+description: A command removed a port forwarding. Hardly any company uses it, so somebody had one before and now cleans up. Look for the time when it was made.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1090
+    - attack.t1070
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bnetsh(?:\.exe)?"?\s+i(?:nterface|nt)?\s+p(?:ortproxy|ortp\w*)\s+(?:delete|reset)\b'
+    condition: start and command
+falsepositives:
+    - An administrator who used one

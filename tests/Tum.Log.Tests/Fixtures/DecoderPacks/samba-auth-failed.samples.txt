@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Auth: [SMB2,(null)] user [EXAMPLE]\[nok] at [Fri, 02 Jan 2027 04:40:12.023984 UTC] with [NTLMv2] status [NT_STATUS_WRONG_PASSWORD] workstation [PC07] remote host [ipv4:192.0.2.17:44890] mapped to [EXAMPLE]\[nok]. local host [ipv4:192.0.2.5:445]
+Auth: [SMB2,(null)] user [EXAMPLE]\[nok] at [Fri, 02 Jan 2027 04:41:21.070329 UTC] with [NTLMv2] status [NT_STATUS_NO_SUCH_USER] workstation [localhost] remote host [ipv6:2001:db8::7:60630] mapped to [EXAMPLE]\[nok]. local host [ipv6:2001:db8::5:445]

@@ -47,6 +47,8 @@ detection:
         PayloadSanitized|contains|all:
             - '-LOGGINGHOST_STARTSTOP: Logging to host '
             - ' stopped - CLI initiated'
+    aruba_cx:
+        PayloadSanitized|contains: '|The security log buffer is cleared'
     fortigate_log_path:
         logsource.product: 'fortigate'
         fortigate_type: 'event'
@@ -101,6 +103,89 @@ detection:
             - 'syslog'
             - 'log_server'
             - 'log exporter'
-    condition: (1 of cli_* and command) or cisco_host_stopped or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object
+    other_device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    other_log_off:
+        PayloadSanitized|re:
+            - '(?i)formatted (?:the )?log disk'
+            - 'delete: \[system syslog'
+            - 'command \''(?:clear log|delete system syslog|deactivate system syslog|set system syslog \S+ \S+ any none)'
+            - 'Command "(?:rm|unset|unbind) audit (?:syslog|nslog)'
+            - 'Command "(?:rm|unbind) .{0,60}syslogPol'
+            - 'cmd_data=(?:modify|delete) sys syslog .{0,80}?(?:remote-servers (?:none|delete)|none)'
+            - 'SYSLOG PROFILE \w+ .*?state=0|CONFIG LOG .{0,60}state=0|LOG CLEAR'
+            - 'msg="(?:Log Cleared|(?:Configuration succeeded: )?Syslog Server .{0,40}(?:deleted|removed))'
+            - '- Cleared .{1,40} log\b|- Removed Syslog server'
+            - 'cp_log_export delete|(?i:log_exporter)'
+            - 'AUDIT .* CONFIG .* (?:DELETE|UNSET) (?:syslog_server|export-log)'
+            - 'description:(?:delete|disable) (?:syslog|log server)'
+            - 'action="?(?:delete-log|clear-log)'
+            - '(?i)\b(?:event |device |audit |traffic |system )logs? (?:of \S+ )?(?:was |were )?(?:deleted|cleared|purged|erased) by'
+            - 'deleted entry .{1,60} in log setting'
+            - 'Deleted configuration.*ObjectType=LogTarget'
+    other_read:
+        PayloadSanitized|contains:
+            - 'command ''show'
+            - 'cmd_data=list'
+    other_checkpoint:
+        logsource.product: 'checkpoint'
+        PayloadSanitized|contains:
+            - 'log_exporter'
+            - 'Log Exporter'
+            - 'log_server'
+    other_checkpoint_gone:
+        PayloadSanitized|contains:
+            - 'Delete Object'
+            - 'delete '
+    cli_tacacs:
+        PayloadSanitized|contains: 'CmdAV='
+    paloalto_audit:
+        logsource.product: 'paloalto'
+        logsource.service: 'audit'
+        result: 'success'
+        command|re: '(?i)^delete .{0,200}(?:log-settings|syslog)|^clear log '
+    aruba_command:
+        logsource.product: 'aruba'
+        PayloadSanitized|re: '(?i)\bno logging (?:\d|host|[a-z][\w-]*\.)'
+    log_words:
+        PayloadSanitized|re:
+            - '(?i)\blogs? (?:was |were |have been |has been )?(?:cleared|erased|purged|wiped)\b'
+            - '(?i)\b(?:clear|eras|purg|delet)ed (?:the |all )?(?:\w+ )?logs?\b'
+            - '(?i)\b(?:sys)?log(?:ging)? (?:server |host |target )?(?:\S+ )?(?:was |has been )?(?:disabled|turned off|switched off|removed|deleted)\b'
+    condition: (1 of cli_* and command) or cisco_host_stopped or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object or (other_device and other_log_off and not other_read and not other_checkpoint) or (other_checkpoint and other_checkpoint_gone) or (cli_tacacs and command) or paloalto_audit or aruba_command or (other_device and log_words and not other_read and not other_checkpoint) or aruba_cx
 falsepositives:
     - An administrator who moves the logs to another server; the change should be announced

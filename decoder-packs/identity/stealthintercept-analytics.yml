@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: stealthintercept-analytics
+version: "1.0.0"
+vendor: Stealthbits
+name: StealthINTERCEPT Analytics
+description: Decodes attacks on the directory that the analysis of StealthINTERCEPT (Netwrix Threat Prevention) names.
+priority: 31
+format: stealthintercept-analytics
+event_name: DIRECTORY.ATTACK
+category: AuditTrail
+
+logsource:
+  product: stealthintercept
+  service: analytics
+  category: identity
+
+match:
+  literals:
+    - 'SI Analytics_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|[\d-]+T[\d:.+Z-]+) )?(?:\S+ )?(?:StealthINTERCEPT(?:\[\d+\])?:? )?(?:- )?SI Analytics_(?<name>[^=]*?) - Severity=(?<sev>\w+) .*? usrName=(?<user>\S*) .*? NumberOfLogins=(?<n>\d*) .*? AttackingHostIp=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])? ?AttackedHost=(?<dst>\S*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  destination_ip: dst
+  attributes:
+    finding_title: name
+    vendor_severity: sev
+    logins: n
+    target: dst

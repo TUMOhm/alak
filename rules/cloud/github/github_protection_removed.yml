@@ -21,6 +21,7 @@ detection:
             - '"org.disable_two_factor_requirement"'
             - '"business.disable_two_factor_requirement"'
             - '"org.disable_saml"'
+            - '"org.saml_disabled"'
             - '"business.disable_saml"'
             - '"org.disable_oidc_sso"'
             - '"business.disable_oidc"'

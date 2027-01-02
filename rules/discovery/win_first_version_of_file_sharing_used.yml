@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Asked For The First Version Of File Sharing
+id: a7ecd595-2809-577d-a7c9-b29842c6b8ef
+status: stable
+description: A computer wanted to speak SMB1, which Windows has given up. Old printers and scanners still do; the counting rule looks for a computer that asks many others.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1135
+    - attack.t1210
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '1001'
+            - '3000'
+        provider: 'Microsoft-Windows-SMBServer'
+    condition: event
+falsepositives:
+    - Old printers, scanners and storage boxes

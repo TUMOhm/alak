@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-mail-alert
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare Email Security Alert
+description: Decodes the mails that Cloudflare Email Security judged.
+priority: 32
+format: cloudflare-mail-alert
+category: SecurityThreat
+
+logsource:
+  product: cloudflare
+  service: email
+  category: email
+
+match:
+  literals:
+    - '"FinalDisposition"'
+    - '"AlertReasons"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: Timestamp
+  user_id: To.0
+  event_name: FinalDisposition
+  attributes:
+    mail_verdict: FinalDisposition
+    mail_from: From
+    mail_subject: Subject
+    threat_category: ThreatCategories.0

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Gateway Refused An Account
+id: 7377d288-2193-5b4a-8912-2cf7324247cc
+status: stable
+description: The gateway knows the account but its rules do not let it in, or not to this computer. The counting rule sees many accounts from one address.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1133
+    - attack.t1078
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '201'
+            - '301'
+        provider: 'Microsoft-Windows-TerminalServices-Gateway'
+    condition: event
+falsepositives:
+    - A person without the right to work from outside

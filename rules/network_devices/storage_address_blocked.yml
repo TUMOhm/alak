@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Storage Device Blocked An Address After Wrong Passwords
+id: b55cde1c-ed41-55ef-bee7-83e75343b3c2
+status: stable
+description: A Synology or QNAP storage device blocked an address by itself because of too many refused sign-ins.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)(?:host|ip address|address) \W?[0-9a-f:.]+\W? (?:was|has been) blocked|added .* to (?:the )?(?:ip )?block(?:ed)? list'
+    condition: product and text
+
+falsepositives:
+    - A telephone with an old password

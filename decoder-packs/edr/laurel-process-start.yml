@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: laurel-process-start
+version: "1.0.0"
+vendor: Laurel
+name: Laurel Program Start
+description: Decodes program starts that the audit system of Linux reports through Laurel, which writes one JSON line for each event.
+priority: 33
+format: Laurel-Program-Start
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: auditd
+  category: process_creation
+
+match:
+  literals:
+    - '{"ID":"'
+    - '"SYSCALL":{'
+    - '"EXECVE":{'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [SYSCALL.UID, SYSCALL.uid]
+  message: EXECVE.ARGV.*
+  attributes:
+    Image: SYSCALL.exe
+    CommandLine: [EXECVE.ARGV.*, EXECVE.ARGV_STR, PROCTITLE.ARGV.*, SYSCALL.exe]
+    ProcessId: SYSCALL.pid
+    ParentProcessId: SYSCALL.ppid
+    User: [SYSCALL.UID, SYSCALL.uid]
+    ParentImage: SYSCALL.PPID.exe
+    CurrentDirectory: CWD.cwd
+    auid: SYSCALL.auid
+    login_name: SYSCALL.AUID
+    uid: SYSCALL.uid
+    euid: SYSCALL.euid
+    success: SYSCALL.success
+    key: SYSCALL.key

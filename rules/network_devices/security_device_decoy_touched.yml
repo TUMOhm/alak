@@ -1,0 +1,70 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Decoy On The Network Touched
+id: 07bf141d-a0c2-5bf7-a8db-126d60a0e473
+status: experimental
+description: A computer connected to a decoy (honeypot) of the gateway. Nothing uses the decoy on an ordinary day, so the computer is searching the network.
+author: TUM Trust Security
+date: 2027/01/01
+level: critical
+tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.lateral_movement
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    unifi:
+        logsource.product: 'ubiquiti'
+        log_type: 'Honeypot'
+    device:
+        cef_name|contains:
+            - 'Honeypot Triggered'
+            - 'Honeypot triggered'
+    device_text:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    text:
+        PayloadSanitized|contains:
+            - 'triggered the honeypot'
+            - 'honeypot_triggered'
+            - 'Honeypot Triggered'
+    condition: unifi or device or (device_text and text)
+falsepositives:
+    - A vulnerability scanner or an inventory tool; leave it out on the gateway

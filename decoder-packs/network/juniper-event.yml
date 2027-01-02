@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-event
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos Event
+description: Decodes the other messages of Juniper Junos devices that have a name: process, name and text.
+priority: 45
+format: juniper-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: network
+
+match:
+  literals:
+    - 'RPD_'
+    - 'SSHD_'
+    - 'UI_'
+    - 'SNMPD_'
+    - 'CHASSISD_'
+    - 'LOGIN_'
+    - 'DDOS_'
+    - 'ESWD_'
+    - 'L2ALD_'
+    - 'KERN_'
+    - 'JSRPD_'
+    - 'AUTHD_'
+    - 'DCD_'
+    - 'LACPD_'
+    - 'PFED_'
+    - 'WEB_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<app>/?[\w-]+): (?<mn>(?:RPD|SSHD|UI|SNMPD|CHASSISD|LOGIN|DDOS|ESWD|L2ALD|KERN|JSRPD|AUTHD|DCD|LACPD|PFED|J?WEB)_[A-Z0-9_]+): (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    module: app
+    message_name: mn
+    message_text: text

@@ -45,6 +45,12 @@ namespace Tum.Log.Infrastructure.Decoders
             matchTimeoutMilliseconds: 100)]
         private static partial Regex PfLogRegex();
 
+        [GeneratedRegex(@"\[[\w -]+-([ADR])(?:-\d+)?\]", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex UnifiRuleRegex();
+
+        [GeneratedRegex(@"(?<![A-Za-z])(?:drop(?:ped)?|block(?:ed)?|deny|denied|reject(?:ed)?|accept(?:ed)?|allow(?:ed)?)(?![A-Za-z])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.RightToLeft, matchTimeoutMilliseconds: 100)]
+        private static partial Regex PrefixActionRegex();
+
         /// <inheritdoc />
         public string Name => nameof(FirewallLogDecoder);
 
@@ -152,7 +158,15 @@ namespace Tum.Log.Infrastructure.Decoders
                     }
                     else
                     {
-                        rawAction = "LOG";
+                        // Linux writes only the prefix that the rule gives: "IPTABLES-DROP: IN=", "PVEFW-reject: IN=", UniFi "[WAN_LOCAL-D-100] DESCR=... IN="; Peplink "Denied CONN=".
+                        int prefixEnd = trimmed.IndexOf("IN=", StringComparison.Ordinal);
+                        if (prefixEnd < 0) prefixEnd = Math.Max(0, trimmed.IndexOf("CONN=", StringComparison.Ordinal));
+                        string prefix = trimmed[Math.Max(0, prefixEnd - 120)..prefixEnd];
+                        Match unifi = UnifiRuleRegex().MatchRetrying(prefix);
+                        Match word = PrefixActionRegex().MatchRetrying(prefix);
+                        rawAction = unifi.Success
+                            ? (unifi.Groups[1].Value == "A" ? "ACCEPT" : "DROP")
+                            : word.Success ? word.Value.ToUpperInvariant().Replace("DENIED", "DENY", StringComparison.Ordinal) : "LOG";
                         format = fields.ContainsKey("IN") || fields.ContainsKey("OUT")
                             ? "Firewall-Iptables"
                             : "Firewall-KeyValue";

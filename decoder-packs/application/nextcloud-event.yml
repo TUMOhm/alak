@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nextcloud-event
+version: "1.0.0"
+vendor: Nextcloud
+name: Nextcloud Log
+description: Decodes nextcloud.log, owncloud.log and the audit log of both.
+priority: 33
+format: nextcloud-event
+event_name: NEXTCLOUD.EVENT
+category: AuditTrail
+
+logsource:
+  product: nextcloud
+  service: audit
+
+match:
+  literals:
+    - '"reqId"'
+    - '"remoteAddr"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: remoteAddr
+  user_id: user
+  http_method: method
+  request_path: url
+  timestamp: time
+  attributes:
+    app: app
+    message_text: message
+    user_agent: [userAgent]

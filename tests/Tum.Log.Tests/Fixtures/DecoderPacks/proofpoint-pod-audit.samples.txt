@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"audit":{"action":"execute","level":"INFO","resourceType":"smart_search","tags":[{"name":"eventSubCategory","value":"search"}],"user":{"email":"malee@example.com","id":"a7e6","ipAddress":"192.0.2.6"}},"guid":"7061cc5e","metadata":{"customerId":"c821","origin":{"data":{"agent":"192.0.2.9","cid":"example_hosted","version":"1.0"},"schemaVersion":"1.0","type":"cadmin-api-gateway"}},"ts":"2026-12-31T10:00:00.968838+0000"}

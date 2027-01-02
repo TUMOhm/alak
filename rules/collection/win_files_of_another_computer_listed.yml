@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Whole Disk Of Another Computer Listed
+id: dc71c0ae-2cf8-5e35-b8d8-8aa0fd719284
+status: stable
+description: A command listed the files of another computer through its administrator share. Intruders look for documents and backups like this.
+level: medium
+tags:
+    - attack.discovery
+    - attack.collection
+    - attack.t1083
+    - attack.t1135
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)(?:\bdir\s.{0,40}\\\\[^\\\s]{1,80}\\(?:[a-z]|admin)\$.{0,200}|\b(?:tree|Get-ChildItem|gci)\s.{0,60}\\\\[^\\\s]{1,80}\\(?:[a-z]|admin)\$)'
+    condition: start and command
+falsepositives:
+    - An administrator who looks for a file

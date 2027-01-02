@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jenkins-build
+version: "1.0.0"
+vendor: Jenkins
+name: Jenkins builds
+description: Reads who started a build in the record of the Audit Trail plugin of Jenkins.
+priority: 31
+format: jenkins-build
+event_name: JENKINS.BUILD
+category: AuditTrail
+
+logsource:
+  product: jenkins
+  service: audit
+
+match:
+  literals:
+    - 'Started by user '
+    - 'Completed by user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\w{3} \d+, \d{4} [\d:,]+ [AP]M|\d{4}-\d\d-\d\d [\d:,.]+(?: -)?) ?(?<path>\S+) ?#(?<no>\d+) (?:Started|Completed) by user (?<user>[^ ,]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    audit_path: path
+    build: no

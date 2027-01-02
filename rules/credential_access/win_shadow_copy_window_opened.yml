@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Window For Shadow Copies Opened
+id: 6a74e1fc-4dae-523c-9705-0cc9095bfabe
+status: stable
+description: Somebody opened the window of Windows for shadow copies. From a shadow copy the account database of a domain controller can be copied although it is in use.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1003.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\vssuirun.exe'
+    condition: start and command
+falsepositives:
+    - An administrator who restores files

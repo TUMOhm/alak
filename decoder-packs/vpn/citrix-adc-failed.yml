@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-failed
+version: "1.0.0"
+vendor: Citrix
+name: Citrix NetScaler Sign-in Failed
+description: Decodes refused sign-ins on Citrix NetScaler ADC and Gateway.
+priority: 31
+format: citrix-adc-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' LOGIN_FAILED '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : +(?:default )?(?<mod>\w+) LOGIN_FAILED \d+ \d+ : +User (?<user>\S+) - Client_ip (?<src>[0-9a-fA-F:.]+) - .*?Failure_reason "(?<why>[^"]*)"'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    client_address: src
+    reason: why
+    module: mod

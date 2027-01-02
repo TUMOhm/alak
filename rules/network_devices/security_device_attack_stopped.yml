@@ -43,12 +43,38 @@ detection:
     # Filled once the decoder packs keep the action of the device.
     vendor_report:
         logsource.product:
+            - 'tippingpoint'
+            - 'arbor'
+            - 'draytek'
+            - 'phoenix_contact'
+            - 'a10'
+            - 'aviatrix'
+            - 'forescout'
+            - 'kemp'
+            - 'mcafee'
+            - 'radware'
             - 'fortigate'
             - 'paloalto'
             - 'checkpoint'
             - 'huawei'
             - 'sangfor'
             - 'sophos'
+            - 'cisco'
+            - 'stormshield'
+            - 'sonicwall'
+            - 'juniper'
+            - 'watchguard'
+            - 'sophos_utm'
+            - 'barracuda'
+            - 'f5'
+            - 'citrix'
+            - 'fortinet'
+            - 'meraki'
+            - 'snort'
+            - 'ubiquiti'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
         Severity:
             - 'Warning'
             - 'Error'
@@ -78,6 +104,7 @@ detection:
             - 'virus'
             - 'wildfire-virus'
             - 'scan'
+            - 'packet'
     vendor_attack_checkpoint:
         product:
             - 'SmartDefense'
@@ -97,6 +124,122 @@ detection:
         PayloadSanitized|contains|all:
             - '-430005: '
             - 'FileAction: Malware Block'
-    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and 1 of vendor_attack_*)
+    vendor_attack_stormshield:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+    waf_event:
+        cef_vendor:
+            - 'Citrix'
+            - 'F5'
+            - 'Imperva Inc.'
+            - 'Imperva'
+            - 'Radware'
+            - 'Fortinet'
+        EventName:
+            - 'CEF.ACTION.BLOCK'
+            - 'CEF.EVENT'
+    waf_name:
+        cef_name|re: '(?i)APPFW_|SQL|XSS|injection|script|traversal|attack|violation'
+    sophos_waf:
+        logsource.product: 'sophos'
+        log_type: 'WAF'
+        reason|re: '(?i)\w'
+    sophos_waf_empty:
+        reason:
+            - '-'
+            - 'None'
+            - 'Other'
+    not_stopped:
+        device_action: 'not blocked'
+    stormshield_major:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+        alarm_level: '1'
+        device_action|contains:
+            - 'block'
+            - 'reset'
+            - 'drop'
+    asa_shun:
+        PayloadSanitized|contains: '-401002: Shun added'
+    netskope_threat:
+        logsource.product: 'netskope'
+        alert_type:
+            - 'ctep'
+            - 'ips'
+            - 'c2'
+    netskope_open:
+        device_action:
+            - 'alert'
+            - 'allow'
+            - 'detect'
+    meraki_ids_stopped:
+        logsource.product: 'meraki'
+        event_type:
+            - 'ids_alerted'
+            - 'ids-alerts'
+        device_action: 'blocked'
+    leef_barracuda:
+        leef_vendor: 'BarracudaNetworks'
+        PayloadSanitized|contains: ' actionTaken=DENY '
+    leef_zscaler:
+        leef_vendor: 'Zscaler'
+        leef_event_id|re: '(?i)^(?:IPS|malware|sandbox|advanced threat) block'
+    incapsula:
+        cef_vendor: 'Incapsula'
+        act|contains: 'BLOCKED'
+    more_vendor_report:
+        logsource.product:
+            - 'fortigate'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'huawei'
+            - 'sangfor'
+            - 'sophos'
+            - 'cisco'
+            - 'stormshield'
+            - 'sonicwall'
+            - 'juniper'
+            - 'watchguard'
+            - 'sophos_utm'
+            - 'barracuda'
+            - 'f5'
+            - 'citrix'
+            - 'fortinet'
+            - 'meraki'
+            - 'snort'
+            - 'ubiquiti'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+        device_action|contains:
+            - 'block'
+            - 'deny'
+            - 'denied'
+            - 'drop'
+            - 'reset'
+            - 'prevent'
+            - 'reject'
+            - 'quarantin'
+            - 'clean'
+            - 'delet'
+            - 'terminat'
+            - 'sinkhole'
+    more_barracuda_cloud:
+        cef_vendor: 'BarracudaNetworks'
+        cat: 'WF'
+        act: 'DENY'
+    more_fortiweb_cloud:
+        cat: 'attack'
+        cs3Label: 'mainType'
+        cs3: 'IP Protection'
+    versa_stopped:
+        logsource.product: 'versa'
+        device_action|re: '(?i)^(?:drop|reject|reset|block|deny)'
+    condition: versa_stopped or (suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major or asa_shun or (netskope_threat and not netskope_open) or meraki_ids_stopped or incapsula or 1 of leef_*) or (suricata or more_barracuda_cloud or more_fortiweb_cloud or (ftd_intrusion or ftd_malware) or (generic and generic_attack) or (more_vendor_report and not not_stopped and (vendor_attack_fortigate or vendor_attack_paloalto or vendor_attack_checkpoint or vendor_attack_name or vendor_attack_type or vendor_attack_sophos or vendor_attack_stormshield)) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major or asa_shun or (netskope_threat and not netskope_open) or meraki_ids_stopped or incapsula)
+
 falsepositives:
     - Signatures that are too strict for the application

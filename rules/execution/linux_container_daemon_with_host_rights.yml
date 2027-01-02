@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Container Started With Rights Over Its Computer
+id: e60f4e22-6b53-5d29-8783-db8835a06999
+status: stable
+description: Somebody started a container that may do everything on its computer or sees all its processes. Whoever breaks into the container has the computer.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1611
+    - attack.t1610
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    program:
+        CommandLine|re: '\b(?:docker|podman|nerdctl)\s(?:\S+\s){0,6}?(?:run|create)\s'
+    rights:
+        CommandLine|re: '\s--(?:privileged(?:=true)?(?:\s|$)|pid[= ]host\b|cap-add[= ](?:CAP_)?(?:SYS_ADMIN|ALL|SYS_MODULE|SYS_PTRACE|DAC_READ_SEARCH)\b)'
+    condition: program and rights
+
+falsepositives:
+    - A program for monitoring or backup in a container

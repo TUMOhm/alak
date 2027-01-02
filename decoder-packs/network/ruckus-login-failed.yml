@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ruckus-login-failed
+version: "1.0.0"
+vendor: Ruckus
+name: Ruckus Controller Sign-in Failed
+description: Decodes refused sign-ins of administrators on Ruckus ZoneDirector and Unleashed.
+priority: 31
+format: ruckus-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: ruckus
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'eventd_to_syslog():'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^syslog: eventd_to_syslog\(\): ?(?:Admin|User|Administrator) ?\[(?<user>[^\]]*)\] (?<why>(?:log ?in )?fail\w*(?: to log ?in)?)[^\[]*? from ?\[?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

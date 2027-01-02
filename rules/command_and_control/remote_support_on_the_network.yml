@@ -30,6 +30,10 @@ detection:
         subtype: 'url'
     sel_host:
         PayloadSanitized|re: '(?i)^"?[\w.-]{0,80}\.(?:screenconnect|anydesk|dwservice|rustdesk|atera|splashtop)\.(?:com|net)[/:"]'
-    condition: sel_agent or sel_sni or (sel_paloalto and sel_host)
+    sel_app:
+        # The firewall names the program itself.
+        logsource.product: 'paloalto'
+        ApplicationName|re: '(?i)^(?:screenconnect|anydesk|teamviewer|splashtop|rustdesk|logmein|gotoassist|ammyy-admin|atera|meshcentral)'
+    condition: sel_agent or sel_sni or sel_app or (sel_paloalto and sel_host)
 falsepositives:
     - The help desk of your own company

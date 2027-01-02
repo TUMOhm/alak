@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"Alert Id":"00000000-bff7","Timestamp":"2026-12-31T10:00:00.000Z","Computer Name":"pc7.example.com","Computer IP":"192.0.2.7","Intel Id":715,"Intel Type":"openioc","Intel Name":"Credential file in a temporary folder","Intel Labels":"","Match Details":{"match":{"hash":"1760","type":"file","source":"at_rest","properties":{"fullpath":"/tmp/p7"}},"finding":{"threat_id":"5123"}}}

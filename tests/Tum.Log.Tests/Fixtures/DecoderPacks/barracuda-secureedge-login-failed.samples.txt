@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+2027 01 02 10:00:01 +07:00 Security control: [root@203.0.113.9] NGAdmin login failed Invalid Password
+2027 01 02 10:00:02 +07:00 Info     : pam_unix(sudo:session): pam_unix(sshd:auth): Login somchai from 10.10.16.17: Denied: Unknown user somchai

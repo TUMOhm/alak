@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"Date": "2026-12-31T14:48:49Z", "Service": "Remote Access", "Level": "PrivilegedActivity", "Event type": "Delinea.RAS.Session.ClosedByTimeout", "Action": "Session closed by system after timing out.", "Initiated by": "somchai", "Target": "srv7", "Source": "", "Field changes": ""}

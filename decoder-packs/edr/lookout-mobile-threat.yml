@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lookout-mobile-threat
+version: "1.0.0"
+vendor: Lookout
+name: Lookout Mobile Threat
+description: Decodes threats that Lookout Mobile Endpoint Security found on phones, kind, weight, app or address and whether it is solved.
+priority: 31
+format: lookout-mobile-threat
+event_name: MOBILE.THREAT
+category: SecurityThreat
+
+logsource:
+  product: lookout
+  service: mobile
+  category: edr
+
+match:
+  literals:
+    - '"enterprise_guid"'
+    - '"change_type"'
+    - '"threat"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: device.guid
+  attributes:
+    finding_title: threat.classifications.0
+    finding_type: threat.type
+    finding_severity: threat.severity
+    alert_status: threat.status
+    change_type: change_type
+    app_name: threat.details.application_name
+    url: threat.details.url
+    device_action: threat.details.response

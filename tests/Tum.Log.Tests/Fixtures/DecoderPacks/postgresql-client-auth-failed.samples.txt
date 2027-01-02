@@ -1,0 +1,2 @@
+# Built from the log_line_prefix that the pgBadger documentation gives; names and addresses are made up.
+2026-12-31 10:00:00 +07 [3187]: [1-1] user=malee,db=shop,app=[unknown],client=192.0.2.6 FATAL:  password authentication failed for user "malee"

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: draytek-firewall-block
+version: "1.0.0"
+vendor: DrayTek
+name: DrayTek Vigor Firewall Block
+description: Decodes the packets that a filter rule of a DrayTek Vigor router blocked.
+priority: 40
+format: draytek-firewall-block
+event_name: FIREWALL.ACTION.BLOCK
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: draytek
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - '[FILTER][Block]'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}[-/])[\dT:.,+Z/ -]+ )?(?:(?<host>\w[\w.-]*) )?(?:[\w.-]+: |-- )?\[FILTER\]\[(?<act>Block)\]\[(?<dir>[^,\]]*)[^\]]*\]\[@S:R=(?<rule>[\d:]+), (?<src>[\d.]+)(?::(?<spt>\d+))?->(?<dst>[\d.]+)(?::(?<dpt>\d+))?\]\[(?<proto>\w+)\]'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    rule_name: rule
+    direction: dir
+    client_address: src

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Slack Sees A Session Used In An Odd Way
+id: 6471e04d-b541-5f9f-bf01-8765b95ea8a7
+status: stable
+description: Slack reports that a session suddenly has another address, browser or fingerprint, makes too many downloads or behaves like a stolen cookie.
+level: high
+tags:
+    - attack.credential_access
+    - attack.initial_access
+    - attack.t1539
+    - attack.t1550.004
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'anomaly'
+    condition: slack
+falsepositives:
+    - A VPN that was switched on
+    - An updated browser
